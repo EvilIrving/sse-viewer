@@ -1,186 +1,88 @@
 {
-  "extName": {
-    "message": "SSE Inspector",
-    "description": "Extension name"
-  },
-  "extDescription": {
-    "message": "Capturez et visualisez les événements envoyés par le serveur (SSE) dans DevTools",
-    "description": "Extension description"
-  },
-  "filterPlaceholder": {
-    "message": "Filtrer par URL ou nom d'événement (prend en charge les mots-clés)",
-    "description": "Filter input placeholder"
-  },
-  "clearButton": {
-    "message": "Effacer",
-    "description": "Clear button text"
-  },
-  "detailsTitle": {
-    "message": "Détails",
-    "description": "Details drawer title"
-  },
-  "tabData": {
-    "message": "Données",
-    "description": "Data tab"
-  },
-  "tabHeaders": {
-    "message": "En-têtes",
-    "description": "Headers tab"
-  },
-  "tabRaw": {
-    "message": "Brut",
-    "description": "Raw tab"
-  },
-  "emptyState": {
-    "message": "Aucune requête SSE",
-    "description": "Empty state message"
-  },
-  "connectionOpen": {
-    "message": "Connexion ouverte",
-    "description": "Connection open tooltip"
-  },
-  "requestOverview": {
-    "message": "Aperçu de la requête",
-    "description": "Request overview title"
-  },
-  "messagesCount": {
-    "message": "$COUNT$ messages",
-    "description": "Messages count",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "10"
-      }
-    }
-  },
-  "labelUrl": {
-    "message": "URL",
-    "description": "URL label"
-  },
-  "labelStreamId": {
-    "message": "ID de flux",
-    "description": "Stream ID label"
-  },
-  "labelConnectionStatus": {
-    "message": "État de la connexion",
-    "description": "Connection status label"
-  },
-  "labelFirstTime": {
-    "message": "Première heure",
-    "description": "First time label"
-  },
-  "labelLastTime": {
-    "message": "Dernière heure",
-    "description": "Last time label"
-  },
-  "labelMessageCount": {
-    "message": "Nombre de messages",
-    "description": "Message count label"
-  },
-  "labelTime": {
-    "message": "Heure",
-    "description": "Time label"
-  },
-  "labelType": {
-    "message": "Type",
-    "description": "Type label"
-  },
-  "labelEvent": {
-    "message": "Événement",
-    "description": "Event label"
-  },
-  "labelEventId": {
-    "message": "ID d'événement",
-    "description": "Event ID label"
-  },
-  "statusOpen": {
-    "message": "🟢 Ouvert",
-    "description": "Open status"
-  },
-  "statusClosed": {
-    "message": "⚫ Fermé",
-    "description": "Closed status"
-  },
-  "reconnecting": {
-    "message": "Connexion perdue, reconnexion en cours...",
-    "description": "Reconnecting message"
-  },
-  "reconnectFailed": {
-    "message": "Échec de la connexion : Veuillez recharger l'extension",
-    "description": "Reconnect failed message"
-  },
-  "contextInvalidated": {
-    "message": "Contexte d'extension invalidé : Veuillez recharger l'extension",
-    "description": "Context invalidated message"
-  },
-  "contextInvalidatedError": {
-    "message": "Contexte d'extension invalidé, veuillez recharger l'extension.",
-    "description": "Context invalidated error message"
-  },
-  "connectionFailedError": {
-    "message": "Échec de la connexion : Contexte d'extension invalidé, veuillez recharger l'extension ou actualiser la page.",
-    "description": "Connection failed error message"
-  },
-  "languageLabel": {
-    "message": "Langue",
-    "description": "Language selector label"
-  },
-  "langZhCn": {
-    "message": "简体中文",
-    "description": "Simplified Chinese"
-  },
-  "langEn": {
-    "message": "English",
-    "description": "English"
-  },
-  "langJa": {
-    "message": "日本語",
-    "description": "Japanese"
-  },
-  "langFr": {
-    "message": "Français",
-    "description": "French"
-  },
-  "copyButton": {
-    "message": "Copier",
-    "description": "Copy button"
-  },
-  "copiedToast": {
-    "message": "Copié dans le presse-papiers",
-    "description": "Copied toast message"
-  },
-  "autoScrollOn": {
-    "message": "Défilement auto: ON",
-    "description": "Auto-scroll on label"
-  },
-  "autoScrollOff": {
-    "message": "Défilement auto: OFF",
-    "description": "Auto-scroll off label"
-  },
-  "deleteRequest": {
-    "message": "Supprimer la requête",
-    "description": "Delete request tooltip"
-  },
-  "expandAll": {
-    "message": "Tout déplier",
-    "description": "Expand all JSON tree nodes"
-  },
-  "collapseAll": {
-    "message": "Tout replier",
-    "description": "Collapse all JSON tree nodes"
-  },
-  "copyItem": {
-    "message": "Copier cet élément",
-    "description": "Copy individual JSON item tooltip"
-  },
-  "eventsTrimmed": {
-    "message": "Anciens événements supprimés (limite de $COUNT$ dépassée)",
-    "description": "Events trimmed notification",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "5000"
-      }
-    }
-  }
+  "extName": { "message": "SSE Inspector : DevTools flux fetch() et LLM", "description": "Extension name (max 75 chars, no repeated keywords)" },
+  "extShortName": { "message": "SSE Inspect", "description": "Short name (max 12 chars)" },
+  "extDescription": { "message": "Déboguez Server-Sent Events, fetch() et NDJSON dans DevTools. Réassemblez les réponses LLM, arbres JSON et copiez en cURL.", "description": "Extension summary (max 132 chars)" },
+  "recordingOn": { "message": "Capture" },
+  "recordingPaused": { "message": "En pause" },
+  "clearButton": { "message": "Effacer" },
+  "preserveLog": { "message": "Conserver" },
+  "filterPlaceholder": { "message": "Filtrer par URL, événement ou contenu..." },
+  "sampleButton": { "message": "Exemple" },
+  "exportButton": { "message": "Exporter" },
+  "streamsTitle": { "message": "FLUX" },
+  "timelineColEvent": { "message": "CHARGE BRUTE" },
+  "timelineColSignal": { "message": "APERÇU SIGNAL" },
+  "modeSignal": { "message": "Signal" },
+  "modeRaw": { "message": "Brut" },
+  "compactDeltas": { "message": "Grouper deltas" },
+  "hidePings": { "message": "Masquer pings" },
+  "modeFormatted": { "message": "Formaté" },
+  "modePlain": { "message": "Texte" },
+  "pinDeltaPath": { "message": "Épingler chemin" },
+  "pinnedPathToast": { "message": "Chemin delta épinglé : $1" },
+  "metricTokens": { "message": "Tokens" },
+  "tabStream": { "message": "Flux" },
+  "tabData": { "message": "Données" },
+  "tabHeaders": { "message": "En-têtes" },
+  "tabRaw": { "message": "Brut" },
+  "copyButton": { "message": "Copier" },
+  "copyCurl": { "message": "Copier cURL" },
+  "copyText": { "message": "Copier le texte" },
+  "copyPath": { "message": "Copier le chemin" },
+  "copyValue": { "message": "Copier la valeur" },
+  "copiedToast": { "message": "Copié dans le presse-papiers" },
+  "emptyTitle": { "message": "En attente de flux SSE ou NDJSON" },
+  "emptyDesc": { "message": "Lancez une requête en streaming dans l'onglet inspecté ou actualisez la page — SSE Inspector se rattache automatiquement." },
+  "loadSample": { "message": "Charger un exemple" },
+  "reloadPage": { "message": "Actualiser la page" },
+  "statusConnecting": { "message": "Connexion à l'onglet inspecté..." },
+  "statusAttached": { "message": "Connecté" },
+  "statusRestricted": { "message": "Page interne non inspectable" },
+  "statusReconnecting": { "message": "Connexion perdue, reconnexion..." },
+  "statusFailed": { "message": "Déconnecté — rechargez DevTools ou l'extension" },
+  "exportStreamSse": { "message": "Exporter le flux en SSE" },
+  "exportStreamNdjson": { "message": "Exporter le flux en NDJSON" },
+  "exportStreamJson": { "message": "Exporter le flux en JSON" },
+  "exportAllJson": { "message": "Exporter tous les flux" },
+  "metricTtft": { "message": "TTFT" },
+  "metricDuration": { "message": "Durée" },
+  "metricEvents": { "message": "Événements" },
+  "metricRate": { "message": "Débit" },
+  "metricSize": { "message": "Taille" },
+  "metricProtocol": { "message": "Protocole" },
+  "metricModel": { "message": "Modèle" },
+  "reasoningTitle": { "message": "Raisonnement" },
+  "assembledTitle": { "message": "Sortie assemblée" },
+  "toolCallsTitle": { "message": "Appels d'outils" },
+  "deltaPathLabel": { "message": "Chemin delta :" },
+  "deltaPathPlaceholder": { "message": "Auto-détecté (ex. choices.0.delta.content)" },
+  "deltaPathHint": { "message": "Chemin JSON" },
+  "noTextAssembled": { "message": "Aucun delta texte détecté. Indiquez un chemin JSON ci-dessous ou ouvrez Données / Brut." },
+  "expandAll": { "message": "Tout déplier" },
+  "collapseAll": { "message": "Replier" },
+  "nestedJsonBadge": { "message": "JSON imbriqué" },
+  "stallBadge": { "message": "latence" },
+  "sectionGeneral": { "message": "Général" },
+  "sectionResponseHeaders": { "message": "En-têtes de réponse" },
+  "sectionRequestHeaders": { "message": "En-têtes de requête" },
+  "sectionRequestPayload": { "message": "Corps de la requête" },
+  "labelUrl": { "message": "URL" },
+  "labelMethod": { "message": "Méthode" },
+  "labelStatus": { "message": "Statut" },
+  "labelProtocol": { "message": "Protocole" },
+  "labelStreamId": { "message": "ID du flux" },
+  "labelStarted": { "message": "Début" },
+  "labelEnded": { "message": "Fin" },
+  "statusOpen": { "message": "Ouvert (en cours)" },
+  "statusClosed": { "message": "Fermé" },
+  "noEventSelected": { "message": "Sélectionnez un événement dans la chronologie." },
+  "noFilterMatch": { "message": "Aucun événement ne correspond au filtre." },
+  "deleteStream": { "message": "Supprimer le flux" },
+  "allChip": { "message": "Tous" },
+  "liveCount": { "message": "$1 actifs · $2 total" },
+  "streamsCount": { "message": "$1 flux" },
+  "eventsTrimmed": { "message": "Anciens événements supprimés (limite $1)" },
+  "ossAttribution": { "message": "Open source (MIT) par" },
+  "githubRepo": { "message": "GitHub" },
+  "moreTools": { "message": "Autres outils" }
 }

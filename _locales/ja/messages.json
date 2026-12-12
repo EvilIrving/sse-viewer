@@ -1,186 +1,88 @@
 {
-  "extName": {
-    "message": "SSE Inspector",
-    "description": "Extension name"
-  },
-  "extDescription": {
-    "message": "DevToolsでサーバー送信イベント（SSE）をキャプチャして視覚化します",
-    "description": "Extension description"
-  },
-  "filterPlaceholder": {
-    "message": "URLまたはイベント名でフィルター（キーワードをサポート）",
-    "description": "Filter input placeholder"
-  },
-  "clearButton": {
-    "message": "クリア",
-    "description": "Clear button text"
-  },
-  "detailsTitle": {
-    "message": "詳細情報",
-    "description": "Details drawer title"
-  },
-  "tabData": {
-    "message": "データ",
-    "description": "Data tab"
-  },
-  "tabHeaders": {
-    "message": "ヘッダー",
-    "description": "Headers tab"
-  },
-  "tabRaw": {
-    "message": "生データ",
-    "description": "Raw tab"
-  },
-  "emptyState": {
-    "message": "SSEリクエストはありません",
-    "description": "Empty state message"
-  },
-  "connectionOpen": {
-    "message": "接続中",
-    "description": "Connection open tooltip"
-  },
-  "requestOverview": {
-    "message": "リクエスト概要",
-    "description": "Request overview title"
-  },
-  "messagesCount": {
-    "message": "合計 $COUNT$ メッセージ",
-    "description": "Messages count",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "10"
-      }
-    }
-  },
-  "labelUrl": {
-    "message": "URL",
-    "description": "URL label"
-  },
-  "labelStreamId": {
-    "message": "ストリームID",
-    "description": "Stream ID label"
-  },
-  "labelConnectionStatus": {
-    "message": "接続状態",
-    "description": "Connection status label"
-  },
-  "labelFirstTime": {
-    "message": "初回時刻",
-    "description": "First time label"
-  },
-  "labelLastTime": {
-    "message": "最終時刻",
-    "description": "Last time label"
-  },
-  "labelMessageCount": {
-    "message": "メッセージ数",
-    "description": "Message count label"
-  },
-  "labelTime": {
-    "message": "時刻",
-    "description": "Time label"
-  },
-  "labelType": {
-    "message": "タイプ",
-    "description": "Type label"
-  },
-  "labelEvent": {
-    "message": "イベント",
-    "description": "Event label"
-  },
-  "labelEventId": {
-    "message": "イベントID",
-    "description": "Event ID label"
-  },
-  "statusOpen": {
-    "message": "🟢 オープン",
-    "description": "Open status"
-  },
-  "statusClosed": {
-    "message": "⚫ クローズ",
-    "description": "Closed status"
-  },
-  "reconnecting": {
-    "message": "接続が切断されました。再接続中...",
-    "description": "Reconnecting message"
-  },
-  "reconnectFailed": {
-    "message": "接続に失敗しました：拡張機能を再読み込みしてください",
-    "description": "Reconnect failed message"
-  },
-  "contextInvalidated": {
-    "message": "拡張機能のコンテキストが無効になりました：拡張機能を再読み込みしてください",
-    "description": "Context invalidated message"
-  },
-  "contextInvalidatedError": {
-    "message": "拡張機能のコンテキストが無効になりました。拡張機能を再読み込みしてください。",
-    "description": "Context invalidated error message"
-  },
-  "connectionFailedError": {
-    "message": "接続に失敗しました：拡張機能のコンテキストが無効になりました。拡張機能を再読み込みするか、ページを更新してください。",
-    "description": "Connection failed error message"
-  },
-  "languageLabel": {
-    "message": "言語",
-    "description": "Language selector label"
-  },
-  "langZhCn": {
-    "message": "简体中文",
-    "description": "Simplified Chinese"
-  },
-  "langEn": {
-    "message": "English",
-    "description": "English"
-  },
-  "langJa": {
-    "message": "日本語",
-    "description": "Japanese"
-  },
-  "langFr": {
-    "message": "Français",
-    "description": "French"
-  },
-  "copyButton": {
-    "message": "コピー",
-    "description": "Copy button"
-  },
-  "copiedToast": {
-    "message": "クリップボードにコピーしました",
-    "description": "Copied toast message"
-  },
-  "autoScrollOn": {
-    "message": "自動スクロール: オン",
-    "description": "Auto-scroll on label"
-  },
-  "autoScrollOff": {
-    "message": "自動スクロール: オフ",
-    "description": "Auto-scroll off label"
-  },
-  "deleteRequest": {
-    "message": "リクエストを削除",
-    "description": "Delete request tooltip"
-  },
-  "expandAll": {
-    "message": "すべて展開",
-    "description": "Expand all JSON tree nodes"
-  },
-  "collapseAll": {
-    "message": "すべて折りたたむ",
-    "description": "Collapse all JSON tree nodes"
-  },
-  "copyItem": {
-    "message": "この項目をコピー",
-    "description": "Copy individual JSON item tooltip"
-  },
-  "eventsTrimmed": {
-    "message": "古いイベントを自動削除しました（$COUNT$件の上限を超過）",
-    "description": "Events trimmed notification",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "5000"
-      }
-    }
-  }
+  "extName": { "message": "SSE Inspector - fetch()・LLM ストリーム解析 DevTools", "description": "Extension name (max 75 chars, no repeated keywords)" },
+  "extShortName": { "message": "SSE Inspect", "description": "Short name (max 12 chars)" },
+  "extDescription": { "message": "DevTools でサーバー送信イベント、fetch() ストリーム、NDJSON をローカル解析。LLM 応答の自動結合、思考・ツール表示、JSON ツリー、cURL 出力に対応。", "description": "Extension summary (max 132 chars)" },
+  "recordingOn": { "message": "記録中" },
+  "recordingPaused": { "message": "一時停止" },
+  "clearButton": { "message": "クリア" },
+  "preserveLog": { "message": "ログを保持" },
+  "filterPlaceholder": { "message": "URL・イベント名・ペイロードを検索..." },
+  "sampleButton": { "message": "サンプル" },
+  "exportButton": { "message": "出力" },
+  "streamsTitle": { "message": "ストリーム" },
+  "timelineColEvent": { "message": "生ペイロード" },
+  "timelineColSignal": { "message": "シグナルプレビュー" },
+  "modeSignal": { "message": "シグナル" },
+  "modeRaw": { "message": "生データ" },
+  "compactDeltas": { "message": "デルタ集約" },
+  "hidePings": { "message": "Ping非表示" },
+  "modeFormatted": { "message": "整形" },
+  "modePlain": { "message": "プレーン" },
+  "pinDeltaPath": { "message": "デルタパスに固定" },
+  "pinnedPathToast": { "message": "デルタパスを固定: $1" },
+  "metricTokens": { "message": "トークン" },
+  "tabStream": { "message": "ストリーム" },
+  "tabData": { "message": "データ" },
+  "tabHeaders": { "message": "ヘッダー" },
+  "tabRaw": { "message": "生データ" },
+  "copyButton": { "message": "コピー" },
+  "copyCurl": { "message": "cURLをコピー" },
+  "copyText": { "message": "テキストをコピー" },
+  "copyPath": { "message": "パスをコピー" },
+  "copyValue": { "message": "値をコピー" },
+  "copiedToast": { "message": "クリップボードにコピーしました" },
+  "emptyTitle": { "message": "SSE または NDJSON ストリームを待機中" },
+  "emptyDesc": { "message": "対象タブでストリーム通信を開始するかページを再読み込みしてください。再読み込み後も自動で再接続されます。" },
+  "loadSample": { "message": "サンプルを読み込む" },
+  "reloadPage": { "message": "ページを再読み込み" },
+  "statusConnecting": { "message": "対象タブに接続中..." },
+  "statusAttached": { "message": "接続済み" },
+  "statusRestricted": { "message": "ブラウザ内部ページは計測対象外です" },
+  "statusReconnecting": { "message": "接続が切断されました。再接続中..." },
+  "statusFailed": { "message": "切断されました。DevToolsまたは拡張を再読み込みしてください" },
+  "exportStreamSse": { "message": "SSE形式で出力" },
+  "exportStreamNdjson": { "message": "NDJSON形式で出力" },
+  "exportStreamJson": { "message": "JSON形式で出力" },
+  "exportAllJson": { "message": "すべてのストリームを出力" },
+  "metricTtft": { "message": "TTFT" },
+  "metricDuration": { "message": "所要時間" },
+  "metricEvents": { "message": "イベント数" },
+  "metricRate": { "message": "レート" },
+  "metricSize": { "message": "サイズ" },
+  "metricProtocol": { "message": "プロトコル" },
+  "metricModel": { "message": "モデル" },
+  "reasoningTitle": { "message": "思考プロセス" },
+  "assembledTitle": { "message": "結合出力" },
+  "toolCallsTitle": { "message": "ツール呼び出し" },
+  "deltaPathLabel": { "message": "デルタパス:" },
+  "deltaPathPlaceholder": { "message": "自動検出 (例: choices.0.delta.content)" },
+  "deltaPathHint": { "message": "カスタムJSONパス" },
+  "noTextAssembled": { "message": "テキストデルタは検出されませんでした。下にJSONパスを指定するか、データ/生データタブを確認してください。" },
+  "expandAll": { "message": "すべて展開" },
+  "collapseAll": { "message": "折りたたむ" },
+  "nestedJsonBadge": { "message": "JSON解析済" },
+  "stallBadge": { "message": "遅延" },
+  "sectionGeneral": { "message": "全般" },
+  "sectionResponseHeaders": { "message": "レスポンスヘッダー" },
+  "sectionRequestHeaders": { "message": "リクエストヘッダー" },
+  "sectionRequestPayload": { "message": "リクエストペイロード" },
+  "labelUrl": { "message": "URL" },
+  "labelMethod": { "message": "メソッド" },
+  "labelStatus": { "message": "ステータス" },
+  "labelProtocol": { "message": "プロトコル" },
+  "labelStreamId": { "message": "ストリームID" },
+  "labelStarted": { "message": "開始時刻" },
+  "labelEnded": { "message": "終了時刻" },
+  "statusOpen": { "message": "受信中" },
+  "statusClosed": { "message": "完了" },
+  "noEventSelected": { "message": "タイムラインからイベントを選択してください。" },
+  "noFilterMatch": { "message": "条件に一致するイベントがありません。" },
+  "deleteStream": { "message": "ストリームを削除" },
+  "allChip": { "message": "すべて" },
+  "liveCount": { "message": "$1 受信中 · 計 $2" },
+  "streamsCount": { "message": "$1 ストリーム" },
+  "eventsTrimmed": { "message": "古いイベントを削除しました（上限 $1 件）" },
+  "ossAttribution": { "message": "MIT オープンソース ·" },
+  "githubRepo": { "message": "GitHub" },
+  "moreTools": { "message": "他のツール" }
 }

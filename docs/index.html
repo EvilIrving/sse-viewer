@@ -1,1 +1,274 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SSE Inspector</title><meta name="description" content="A browser panel for following real-time messages."><link rel="canonical" href="https://evilirving.github.io/sse-viewer/"><meta property="og:title" content="SSE Inspector"><meta property="og:description" content="Follow real-time messages in a dedicated browser panel."><meta property="og:type" content="website"><meta property="og:url" content="https://evilirving.github.io/sse-viewer/"><meta name="twitter:card" content="summary"><link rel="stylesheet" href="site.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"SSE Inspector","applicationCategory":"DeveloperApplication","operatingSystem":"Chrome, Edge","url":"https://evilirving.github.io/sse-viewer/","downloadUrl":"https://github.com/EvilIrving/sse-viewer/releases"}</script></head><body><header><h1>SSE Inspector</h1><p class="lead">A dedicated browser panel for following real-time messages while you work.</p><div class="actions"><a class="button" href="https://github.com/EvilIrving/sse-viewer/releases">View releases</a><a class="button secondary" href="privacy.html">Privacy</a></div></header><main><h2>Stay with the message flow</h2><div class="card">Open the browser’s developer tools, select SSE Inspector and refresh the page. The panel keeps related messages together and makes recent activity easier to review.</div><h2>Install</h2><p>Download the Chrome or Edge package from <a href="https://github.com/EvilIrving/sse-viewer/releases">GitHub Releases</a>, unzip it and load the folder from your browser’s extension management page. Read the <a href="install.html">installation guide</a> for details.</p><h2>Privacy</h2><p>The information shown in the panel stays in your browser session and is not sent to an external service.</p></main><footer><a href="install.html">Install</a> · <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a> · <a href="https://github.com/EvilIrving/sse-viewer">GitHub</a></footer></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SSE Inspector: Chrome DevTools for SSE, fetch() &amp; LLM Streams</title>
+    <meta name="description" content="Free, open-source Chrome and Edge DevTools extension to inspect Server-Sent Events (SSE), POST fetch() ReadableStream, NDJSON, and LLM streaming responses locally." />
+    <link rel="canonical" href="https://evilirving.github.io/sse-viewer/" />
+    <meta property="og:title" content="SSE Inspector: Chrome DevTools for SSE, fetch() &amp; LLM Streams" />
+    <meta property="og:description" content="Debug EventSource, POST fetch() streams, and NDJSON locally in DevTools with LLM stream reassembly, TTFT metrics, nested JSON trees, and cURL export." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://evilirving.github.io/sse-viewer/" />
+    <meta property="og:image" content="https://evilirving.github.io/sse-viewer/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SSE Inspector: Chrome DevTools for SSE, fetch() &amp; LLM Streams" />
+    <meta name="twitter:description" content="Capture EventSource, POST fetch() streams, and NDJSON locally inside Chrome and Edge DevTools." />
+    <meta name="twitter:image" content="https://evilirving.github.io/sse-viewer/og-card.png" />
+    <link rel="stylesheet" href="site.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "SSE Inspector",
+            "alternateName": "SSE Inspector: SSE, fetch() & LLM Stream DevTools",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Chrome, Edge",
+            "softwareVersion": "2.0.0",
+            "license": "https://opensource.org/licenses/MIT",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "author": {
+              "@type": "Person",
+              "name": "EvilIrving",
+              "url": "https://github.com/EvilIrving"
+            },
+            "url": "https://evilirving.github.io/sse-viewer/",
+            "codeRepository": "https://github.com/EvilIrving/sse-viewer",
+            "downloadUrl": "https://chromewebstore.google.com/detail/sse-inspector/okikpfighlcneojgdjidjnmfoaijnkio",
+            "screenshot": "https://evilirving.github.io/sse-viewer/preview-v2.png",
+            "description": "Free, open-source Chrome and Edge DevTools panel for debugging Server-Sent Events (SSE), POST fetch() ReadableStream, NDJSON, and streaming LLM responses locally with zero telemetry.",
+            "featureList": [
+              "Captures EventSource with custom named events, POST fetch() ReadableStream (getReader, pipeThrough, pipeTo, for await), and streaming XMLHttpRequest",
+              "Automatic reassembly of streamed Markdown text, reasoning traces, and tool calls for OpenAI, Anthropic, ChatGPT Web, DeepSeek Web, Grok Web, Gemini, Ollama, Vercel AI SDK v4/v5, AG-UI, A2A, and MCP Streamable HTTP",
+              "Signal-first event timeline with boilerplate stripping, compact delta folding, ping filtering, stall timing (TTFT and delta-t), and inline regex search highlighting",
+              "Interactive JSON tree with automatic nested JSON string parsing, JSONPath copy, and one-click custom delta path pinning",
+              "Real HTTP request and response headers, request payloads, Copy as cURL, and .sse / .ndjson / .json export"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How is SSE Inspector different from Chrome DevTools' built-in EventStream tab?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Chrome's built-in Network -> EventStream tab only parses basic GET EventSource connections and leaves modern POST fetch() ReadableStream and NDJSON endpoints unreadable. SSE Inspector captures EventSource (including custom named events), fetch() streams, and streaming XHR, reassembles LLM token deltas and reasoning traces, parses nested JSON strings automatically, and re-attaches across page reloads."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which AI and streaming protocols does SSE Inspector support?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "SSE Inspector includes built-in adapters for OpenAI Chat Completions and Responses API, Anthropic / Claude Messages, ChatGPT Web (delta_encoding v1), DeepSeek Web (response/fragments), Grok Web NDJSON, Google Gemini SSE, Ollama /api/chat and /api/generate NDJSON, Vercel AI SDK v4 and v5, AG-UI, A2A, and MCP Streamable HTTP, plus custom JSON dot-path extraction for any proprietary stream."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does SSE Inspector collect or send captured stream data anywhere?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. SSE Inspector runs strictly inside your local browser session with zero telemetry and zero external network requests. Observer scripts inject only into the tab where you explicitly open the SSE Inspector DevTools panel."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is SSE Inspector free and open source?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. SSE Inspector is free on the Chrome Web Store and open source under the MIT License at github.com/EvilIrving/sse-viewer. It works on Google Chrome and Microsoft Edge."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <h1>SSE Inspector</h1>
+      <p class="lead">SSE Inspector is a free, open-source Chrome and Edge DevTools extension that captures, decodes, and reassembles Server-Sent Events (SSE), <code>POST fetch()</code> streams, NDJSON feeds, and streaming LLM responses locally.</p>
+      <div class="actions">
+        <a class="button" href="https://chromewebstore.google.com/detail/sse-inspector/okikpfighlcneojgdjidjnmfoaijnkio">Add to Chrome</a>
+        <a class="button secondary" href="https://github.com/EvilIrving/sse-viewer">View on GitHub (MIT)</a>
+        <a class="button secondary" href="https://github.com/EvilIrving/sse-viewer/releases">Download for Edge / Chrome</a>
+      </div>
+      <div class="pills">
+        <span class="pill">EventSource + named events</span>
+        <span class="pill">POST fetch() ReadableStream</span>
+        <span class="pill">NDJSON &amp; LLM Reassembly</span>
+        <span class="pill">Local-only · Zero telemetry</span>
+      </div>
+      <figure class="hero-shot">
+        <picture>
+          <source srcset="preview-v2.webp" type="image/webp" />
+          <img src="preview-v2.png" alt="SSE Inspector v2.0 three-pane Chrome DevTools panel displaying middle-truncated stream paths, signal-first event timeline, TTFT telemetry, reasoning trace, formatted Markdown output, and structured tool call JSON" width="1280" height="800" />
+        </picture>
+        <figcaption>Three-pane DevTools panel in Dark mode: concurrent streams, signal-first timeline with stall detection, and live Markdown, reasoning, and tool-call reassembly.</figcaption>
+      </figure>
+    </header>
+
+    <main>
+      <section aria-labelledby="compare-heading">
+        <h2 id="compare-heading">SSE Inspector vs. Chrome DevTools EventStream Tab</h2>
+        <p>Chrome's native Network panel works well for simple <code>GET EventSource</code> connections, while SSE Inspector covers the streaming transports and JSON delta formats used by modern web and AI apps.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>Chrome Network EventStream</th>
+                <th>SSE Inspector v2.0</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET EventSource</code> + custom named events</td>
+                <td>Basic message view</td>
+                <td>Full capture incl. custom named events</td>
+              </tr>
+              <tr>
+                <td><code>POST fetch()</code> <code>ReadableStream</code> (<code>pipeThrough</code> / <code>for await</code>)</td>
+                <td>Not decoded in EventStream tab</td>
+                <td>Lazy pull capture without locking <code>bodyUsed</code></td>
+              </tr>
+              <tr>
+                <td>NDJSON &amp; Vercel AI Data Streams</td>
+                <td>Raw response text only</td>
+                <td>Per-line framing and live decoding</td>
+              </tr>
+              <tr>
+                <td>LLM token, thinking &amp; tool-call reassembly</td>
+                <td>Manual inspection per frame</td>
+                <td>13 built-in adapters + custom JSONPath pin</td>
+              </tr>
+              <tr>
+                <td>Nested JSON strings (tool arguments)</td>
+                <td>Escaped raw strings</td>
+                <td>Auto-parsed, auto-expanded JSON tree</td>
+              </tr>
+              <tr>
+                <td>TTFT, stall gaps (Δt), cURL &amp; replay export</td>
+                <td>Not included</td>
+                <td>TTFT, rate, stall badges, cURL, <code>.sse</code> / <code>.ndjson</code> / <code>.json</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="features-heading">
+        <h2 id="features-heading">Built for real-time and AI stream debugging</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Captures modern streaming transports</h3>
+            <p>Follows native <code>EventSource</code>, <code>fetch()</code> streaming consumers (<code>getReader</code>, <code>pipeThrough</code>, <code>pipeTo</code>, <code>for await</code>), and streaming XHR across SSE, NDJSON, and HTTP 4xx/5xx stream failures. Re-attaches automatically when you reload the inspected tab.</p>
+          </div>
+          <div class="card">
+            <h3>Signal-first readability</h3>
+            <p>Middle-truncates long paths so endpoint names remain visible, strips repetitive JSON envelope wrappers in the timeline, folds consecutive token deltas, hides keep-alive pings, and highlights regex search matches inline.</p>
+          </div>
+          <div class="card">
+            <h3>Interactive JSON tree &amp; real HTTP context</h3>
+            <p>Auto-parses escaped JSON strings inside tool-call deltas, copies JSONPath or values in one click, pins any node as a custom delta path, and exposes full request/response headers, request bodies, and Copy as cURL.</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="protocols-heading">
+        <h2 id="protocols-heading">Supported streaming &amp; AI wire protocols</h2>
+        <p>SSE Inspector decodes both developer API streams and web-app streaming formats out of the box, with a fallback JSON dot-path extractor for proprietary payloads.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Protocol / Platform</th>
+                <th>Wire Format</th>
+                <th>Decoded Artifacts</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>OpenAI Chat &amp; Responses API</td>
+                <td>SSE (<code>data:</code> JSON)</td>
+                <td>Text deltas, <code>reasoning_content</code>, function calls, token usage</td>
+              </tr>
+              <tr>
+                <td>Anthropic / Claude Web &amp; API</td>
+                <td>Named SSE events</td>
+                <td><code>text_delta</code>, <code>thinking_delta</code>, <code>input_json_delta</code>, citations</td>
+              </tr>
+              <tr>
+                <td>ChatGPT Web</td>
+                <td><code>delta_encoding v1</code> SSE</td>
+                <td>JSON Patch (<code>add</code>/<code>append</code>/<code>replace</code>/<code>patch</code>), carry-forward <code>{v}</code>, thoughts</td>
+              </tr>
+              <tr>
+                <td>DeepSeek Web</td>
+                <td><code>response/fragments</code> SSE</td>
+                <td><code>THINK</code> to <code>RESPONSE</code> transitions, <code>APPEND</code>, <code>SET</code>, <code>BATCH</code></td>
+              </tr>
+              <tr>
+                <td>Grok Web &amp; Ollama</td>
+                <td>NDJSON (<code>/responses</code>, <code>/api/chat</code>)</td>
+                <td>Thinking tokens, final answer text, structured tool calls, metadata</td>
+              </tr>
+              <tr>
+                <td>Google Gemini &amp; Vercel AI SDK v4/v5</td>
+                <td>SSE &amp; prefixed data stream</td>
+                <td>Candidates/parts, reasoning deltas, tool inputs, finish metadata</td>
+              </tr>
+              <tr>
+                <td>AG-UI, A2A &amp; MCP Streamable HTTP</td>
+                <td>SSE &amp; JSON-RPC 2.0</td>
+                <td>Agent messages, state deltas (RFC 6902), task artifacts, notifications</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="faq-heading">
+        <h2 id="faq-heading">Frequently asked questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>How is SSE Inspector different from Chrome DevTools' built-in EventStream tab?</summary>
+            <p>Chrome's native EventStream tab only decodes basic <code>GET EventSource</code> streams. SSE Inspector also captures <code>POST fetch()</code> streams, NDJSON, and streaming XHR, merges token deltas and reasoning traces into readable Markdown, parses nested JSON strings automatically, and survives page reloads.</p>
+          </details>
+          <details>
+            <summary>Does SSE Inspector send captured stream traffic to external servers?</summary>
+            <p>No. All capture, parsing, and formatting happen locally in browser memory. There is zero analytics, zero telemetry, and zero remote code. Read the <a href="privacy.html">privacy policy</a>.</p>
+          </details>
+          <details>
+            <summary>Why does the extension request host access (<code>&lt;all_urls&gt;</code>)?</summary>
+            <p>Developers debug streaming endpoints across localhost ports, staging domains, and third-party AI apps that cannot be predicted in advance. SSE Inspector injects its local observer only into the specific tab where you open the SSE Inspector DevTools panel.</p>
+          </details>
+          <details>
+            <summary>Is SSE Inspector free and compatible with Microsoft Edge?</summary>
+            <p>Yes. It is free and MIT open source. Install from the <a href="https://chromewebstore.google.com/detail/sse-inspector/okikpfighlcneojgdjidjnmfoaijnkio">Chrome Web Store</a> or load the Chrome/Edge package from <a href="https://github.com/EvilIrving/sse-viewer/releases">GitHub Releases</a> (see the <a href="install.html">install guide</a>).</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Open source (MIT) by <a href="https://github.com/EvilIrving">@EvilIrving</a> ·
+      <a href="https://github.com/EvilIrving/sse-viewer">GitHub</a> ·
+      <a href="https://github.com/EvilIrving?tab=repositories">More tools</a> ·
+      <a href="install.html">Install</a> ·
+      <a href="privacy.html">Privacy</a> ·
+      <a href="support.html">Support</a>
+    </footer>
+  </body>
+</html>

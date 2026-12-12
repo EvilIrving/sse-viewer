@@ -1,186 +1,88 @@
 {
-  "extName": {
-    "message": "SSE Inspector",
-    "description": "Extension name"
-  },
-  "extDescription": {
-    "message": "在开发者工具中捕获和可视化服务器发送事件（SSE）",
-    "description": "Extension description"
-  },
-  "filterPlaceholder": {
-    "message": "按 URL 或事件名过滤（支持关键字）",
-    "description": "Filter input placeholder"
-  },
-  "clearButton": {
-    "message": "清空",
-    "description": "Clear button text"
-  },
-  "detailsTitle": {
-    "message": "详细信息",
-    "description": "Details drawer title"
-  },
-  "tabData": {
-    "message": "数据",
-    "description": "Data tab"
-  },
-  "tabHeaders": {
-    "message": "头部",
-    "description": "Headers tab"
-  },
-  "tabRaw": {
-    "message": "原始",
-    "description": "Raw tab"
-  },
-  "emptyState": {
-    "message": "暂无 SSE 请求",
-    "description": "Empty state message"
-  },
-  "connectionOpen": {
-    "message": "连接打开中",
-    "description": "Connection open tooltip"
-  },
-  "requestOverview": {
-    "message": "请求概览",
-    "description": "Request overview title"
-  },
-  "messagesCount": {
-    "message": "共 $COUNT$ 条消息",
-    "description": "Messages count",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "10"
-      }
-    }
-  },
-  "labelUrl": {
-    "message": "URL",
-    "description": "URL label"
-  },
-  "labelStreamId": {
-    "message": "流 ID",
-    "description": "Stream ID label"
-  },
-  "labelConnectionStatus": {
-    "message": "连接状态",
-    "description": "Connection status label"
-  },
-  "labelFirstTime": {
-    "message": "首次时间",
-    "description": "First time label"
-  },
-  "labelLastTime": {
-    "message": "最后时间",
-    "description": "Last time label"
-  },
-  "labelMessageCount": {
-    "message": "消息数量",
-    "description": "Message count label"
-  },
-  "labelTime": {
-    "message": "时间",
-    "description": "Time label"
-  },
-  "labelType": {
-    "message": "类型",
-    "description": "Type label"
-  },
-  "labelEvent": {
-    "message": "事件",
-    "description": "Event label"
-  },
-  "labelEventId": {
-    "message": "事件 ID",
-    "description": "Event ID label"
-  },
-  "statusOpen": {
-    "message": "🟢 打开中",
-    "description": "Open status"
-  },
-  "statusClosed": {
-    "message": "⚫ 已关闭",
-    "description": "Closed status"
-  },
-  "reconnecting": {
-    "message": "连接已断开，正在重连...",
-    "description": "Reconnecting message"
-  },
-  "reconnectFailed": {
-    "message": "连接失败：请重新加载扩展",
-    "description": "Reconnect failed message"
-  },
-  "contextInvalidated": {
-    "message": "扩展上下文已失效：请重新加载扩展",
-    "description": "Context invalidated message"
-  },
-  "contextInvalidatedError": {
-    "message": "扩展上下文已失效，请重新加载扩展。",
-    "description": "Context invalidated error message"
-  },
-  "connectionFailedError": {
-    "message": "连接失败：扩展上下文已失效，请重新加载扩展或刷新页面。",
-    "description": "Connection failed error message"
-  },
-  "languageLabel": {
-    "message": "语言",
-    "description": "Language selector label"
-  },
-  "langZhCn": {
-    "message": "简体中文",
-    "description": "Simplified Chinese"
-  },
-  "langEn": {
-    "message": "English",
-    "description": "English"
-  },
-  "langJa": {
-    "message": "日本語",
-    "description": "Japanese"
-  },
-  "langFr": {
-    "message": "Français",
-    "description": "French"
-  },
-  "copyButton": {
-    "message": "复制",
-    "description": "Copy button"
-  },
-  "copiedToast": {
-    "message": "已复制到剪贴板",
-    "description": "Copied toast message"
-  },
-  "autoScrollOn": {
-    "message": "自动滚动: 开",
-    "description": "Auto-scroll on label"
-  },
-  "autoScrollOff": {
-    "message": "自动滚动: 关",
-    "description": "Auto-scroll off label"
-  },
-  "deleteRequest": {
-    "message": "删除此请求",
-    "description": "Delete request tooltip"
-  },
-  "expandAll": {
-    "message": "全部展开",
-    "description": "Expand all JSON tree nodes"
-  },
-  "collapseAll": {
-    "message": "全部收起",
-    "description": "Collapse all JSON tree nodes"
-  },
-  "copyItem": {
-    "message": "复制此项",
-    "description": "Copy individual JSON item tooltip"
-  },
-  "eventsTrimmed": {
-    "message": "已自动清理旧事件（超出 $COUNT$ 条上限）",
-    "description": "Events trimmed notification",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "5000"
-      }
-    }
-  }
+  "extName": { "message": "SSE Inspector - fetch() 流式与大模型调试面板", "description": "Extension name (max 75 chars, no repeated keywords)" },
+  "extShortName": { "message": "SSE Inspect", "description": "Short name (max 12 chars)" },
+  "extDescription": { "message": "在开发者工具本地调试服务器推送事件、fetch() 流式响应与 NDJSON。自动拼接大模型思考与正文、展开嵌套 JSON 树并复制 cURL，零上传。", "description": "Extension summary (max 132 chars)" },
+  "recordingOn": { "message": "录制中" },
+  "recordingPaused": { "message": "已暂停" },
+  "clearButton": { "message": "清空" },
+  "preserveLog": { "message": "保留日志" },
+  "filterPlaceholder": { "message": "搜索 URL、事件名或消息体内容..." },
+  "sampleButton": { "message": "示例" },
+  "exportButton": { "message": "导出" },
+  "streamsTitle": { "message": "流列表" },
+  "timelineColEvent": { "message": "原始载荷预览" },
+  "timelineColSignal": { "message": "核心信号预览" },
+  "modeSignal": { "message": "信号" },
+  "modeRaw": { "message": "原始" },
+  "compactDeltas": { "message": "折叠增量" },
+  "hidePings": { "message": "隐藏心跳" },
+  "modeFormatted": { "message": "排版" },
+  "modePlain": { "message": "纯文本" },
+  "pinDeltaPath": { "message": "设为增量路径" },
+  "pinnedPathToast": { "message": "已钉选增量路径：$1" },
+  "metricTokens": { "message": "Token" },
+  "tabStream": { "message": "流聚合" },
+  "tabData": { "message": "数据" },
+  "tabHeaders": { "message": "请求头" },
+  "tabRaw": { "message": "原始帧" },
+  "copyButton": { "message": "复制" },
+  "copyCurl": { "message": "复制 cURL" },
+  "copyText": { "message": "复制正文" },
+  "copyPath": { "message": "复制路径" },
+  "copyValue": { "message": "复制值" },
+  "copiedToast": { "message": "已复制到剪贴板" },
+  "emptyTitle": { "message": "等待捕获 SSE 或 NDJSON 流" },
+  "emptyDesc": { "message": "在当前页面触发流式请求，或刷新页面——SSE Inspector 会在页面重载后自动重新挂载。" },
+  "loadSample": { "message": "加载示例流" },
+  "reloadPage": { "message": "刷新当前页面" },
+  "statusConnecting": { "message": "正在连接调试页面..." },
+  "statusAttached": { "message": "已挂载" },
+  "statusRestricted": { "message": "浏览器内置页面不可注入（请切换到普通网页）" },
+  "statusReconnecting": { "message": "连接断开，正在重连..." },
+  "statusFailed": { "message": "连接已断开，请重新打开 DevTools 或重载扩展" },
+  "exportStreamSse": { "message": "导出当前流为 SSE" },
+  "exportStreamNdjson": { "message": "导出当前流为 NDJSON" },
+  "exportStreamJson": { "message": "导出当前流为 JSON" },
+  "exportAllJson": { "message": "导出全部流" },
+  "metricTtft": { "message": "首包 TTFT" },
+  "metricDuration": { "message": "总耗时" },
+  "metricEvents": { "message": "事件数" },
+  "metricRate": { "message": "速率" },
+  "metricSize": { "message": "字节数" },
+  "metricProtocol": { "message": "协议" },
+  "metricModel": { "message": "模型" },
+  "reasoningTitle": { "message": "思考过程" },
+  "assembledTitle": { "message": "聚合正文" },
+  "toolCallsTitle": { "message": "工具调用" },
+  "deltaPathLabel": { "message": "增量路径：" },
+  "deltaPathPlaceholder": { "message": "自动识别（例如 choices.0.delta.content）" },
+  "deltaPathHint": { "message": "自定义 JSON 路径" },
+  "noTextAssembled": { "message": "未检测到文本增量字段，可在下方输入 JSON 字段路径，或切换到「数据 / 原始帧」查看单条事件。" },
+  "expandAll": { "message": "全部展开" },
+  "collapseAll": { "message": "收起" },
+  "nestedJsonBadge": { "message": "嵌套 JSON" },
+  "stallBadge": { "message": "卡顿" },
+  "sectionGeneral": { "message": "常规信息" },
+  "sectionResponseHeaders": { "message": "响应头" },
+  "sectionRequestHeaders": { "message": "请求头" },
+  "sectionRequestPayload": { "message": "请求体" },
+  "labelUrl": { "message": "请求 URL" },
+  "labelMethod": { "message": "请求方法" },
+  "labelStatus": { "message": "状态码" },
+  "labelProtocol": { "message": "协议类型" },
+  "labelStreamId": { "message": "流 ID" },
+  "labelStarted": { "message": "开始时间" },
+  "labelEnded": { "message": "结束时间" },
+  "statusOpen": { "message": "流式传输中" },
+  "statusClosed": { "message": "已关闭" },
+  "noEventSelected": { "message": "在中间时间线点选一条事件以查看详情。" },
+  "noFilterMatch": { "message": "没有匹配当前筛选条件的事件。" },
+  "deleteStream": { "message": "移除此流" },
+  "allChip": { "message": "全部" },
+  "liveCount": { "message": "$1 活跃 · 共 $2" },
+  "streamsCount": { "message": "共 $1 个流" },
+  "eventsTrimmed": { "message": "已自动裁剪旧事件（上限 $1 条）" },
+  "ossAttribution": { "message": "MIT 开源 · 作者" },
+  "githubRepo": { "message": "GitHub 仓库" },
+  "moreTools": { "message": "更多作品" }
 }

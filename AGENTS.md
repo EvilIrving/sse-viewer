@@ -1,124 +1,49 @@
 # SSE Inspector (Chrome / Edge DevTools 扩展) 工程契约
 
-## 1. 项目核心定位与隐私安全边界
+## 1. 核心定位与隐私安全边界
 
-- **定位**：专为 Chrome 与 Edge 打造的 Manifest V3 开发者工具扩展（DevTools Extension）。用于在 DevTools 独立面板中捕获、解析与可视化网页中的 Server-Sent Events (SSE) 及长程流式传输数据。
-- **数据隐私与零上传红线（Zero-Telemetry）**：
-  - **纯本地闭环**：扩展捕获的所有网络流数据、请求头、响应载荷仅在浏览器内存与 DevTools 面板内流转，绝对不向任何外部服务器发送请求，严禁引入任何第三方埋点、遥测或远程统计 SDK。
-  - **按需注入原则**：仅当用户主动打开 DevTools 并切换到 "SSE Inspector" 面板时，扩展才向当前激活的标签页动态注入观察脚本；DevTools 关闭或未激活该面板时不占用页面运行资源。
-  - **权限最小化**：核心清单权限仅声明 `scripting` 与 `storage`；`host_permissions` 声明 `<all_urls>` 用于支持开发者在任意调试域名下分析 SSE 数据流。
+- **定位**：面向 Chrome 与 Edge 的 Manifest V3 DevTools 扩展，在独立面板中本地捕获、解析、聚合与导出网页中的 Server-Sent Events (SSE)、`fetch()` 流式响应、NDJSON 及大模型流式输出。
+- **零上传红线**：捕获的流数据、请求头、请求体与响应载荷仅停留在浏览器当前会话内存与 DevTools 面板中，不向任何外部服务器发送请求，不引入遥测或第三方统计。
+- **按需注入**：仅在用户打开 DevTools 并激活 SSE Inspector 面板的标签页上动态注入观察脚本；未打开面板的标签页零注入、零性能开销。
+- **权限稳定**：权限固定为 `scripting`、`storage` 与 `<all_urls>`，升级不新增高危权限以免触发 Chrome 商店重新授权停用。
 
-## 2. 系统核心架构与四层通信总线
-
-系统通过严格解耦的四层通信链路突破 Chrome MV3 安全沙盒隔离与 Service Worker 生命周期限制：
+## 2. 架构与模块职责
 
 ```text
-页面主世界 (MAIN)          隔离世界 (ISOLATED)       后台 Service Worker        DevTools 面板
-┌──────────────┐         ┌──────────────┐         ┌──────────────┐         ┌──────────────┐
-│  inject.js   │ ──msg──>│  bridge.js   │ ──port─>│background.js │ ──port─>│   panel.js   │
-│              │         │              │         │              │         │              │
-│ 拦截 ES/fetch│ window. │  消息中转    │ runtime.│ 端口路由与   │ runtime.│  UI 渲染与   │
-│ & getReader  │postMsg  │  重连队列    │ connect │ 生命周期心跳 │ connect │  双级列表交互│
-└──────────────┘         └──────────────┘         └──────────────┘         └──────────────┘
+页面主世界 (MAIN)          隔离世界 (ISOLATED)       Service Worker            DevTools 面板 (ES Module)
+┌──────────────┐         ┌──────────────┐         ┌──────────────┐         ┌───────────────────────────┐
+│  inject.js   │ ──msg──>│  bridge.js   │ ──port─>│background.js │ ──port─>│ panel.html / panel.css    │
+│              │         │              │         │              │         │ panel.js + src/*.js       │
+│ ES / fetch / │ window. │ 队列与退避   │ runtime.│ tabId 路由、 │ runtime.│ 状态机解析、LLM 聚合、    │
+│ XHR 原始分流 │ postMsg │ 重连转发     │ connect │ 刷新重注保活 │ connect │ 三栏增量渲染、导出        │
+└──────────────┘         └──────────────┘         └──────────────┘         └───────────────────────────┘
 ```
 
-### 2.1 主世界拦截层（`inject.js` - MAIN World）
-- **执行环境**：目标页面主上下文，与网页应用 JavaScript 共享 Window 与全局对象。
-- **拦截能力**：
-  1. **原生 `window.EventSource` 包装**：重写构造函数并劫持原型链，深度监听 `open`、`message`、`error` 与 `close` 事件。
-  2. **Fetch 响应流标记**：包装 `window.fetch`，嗅探响应头 `Content-Type: text/event-stream`，在 `response.body` 上打上 `__sse_viewer_url` 内部追踪标记。
-  3. **`ReadableStream.prototype.getReader()` 猴子补丁（核心机制）**：
-     - 全面拦截基于流式读取的第三方客户端库（如 `@microsoft/fetch-event-source`、`ai/react` 等）。
-     - 在调用 `reader.read()` 时同步分流（Tee/Tap）捕获 Uint8Array 原始字节块并解码。
-- **`streamId` 唯一标识机制**：
-  - 针对每一个流实例，在 `getReader()` 触发时生成唯一连接标识：`stream_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`。
-  - 所有后续产生的数据帧均绑定该 `streamId`，彻底解决相同 URL 多个并发长连接无法物理区分的难题。
-- **上报机制**：通过 `window.postMessage` 向宿主窗口派发格式为 `{ __sse_viewer: true, type, url, time, payload }` 的事件。
+- **`inject.js`（MAIN World，经典脚本）**：
+  - 包装原生 `window.EventSource`，分配唯一 `streamId`，并通过拦截 `addEventListener` 捕获所有自定义命名事件与生命周期错误/关闭。
+  - 包装 `window.fetch`，记录真实 HTTP 方法、完整 URL、状态码、请求/响应头与请求体；通过 `Object.defineProperty(res, 'body', { get })` 构造惰性 `ReadableStream` 包装器，在真正消费流时才读取底层流，覆盖 `getReader()`、`pipeThrough()`、`pipeTo()` 与 `for await`，不破坏 `res.bodyUsed`、`res.json()` 与 `res.text()`。不劫持 `console`，不使用域名黑名单。
+  - 监听流式 `XMLHttpRequest`（仅限 `text/event-stream` 与 NDJSON 类型，并校验 `responseType`）。
+- **`bridge.js`（ISOLATED World）**：校验 `__sse_viewer === true` 后经 `chrome.runtime.connect({ name: 'bridge' })` 转发，支持 2000 条环形队列和指数退避重连。
+- **`background.js`（MV3 Service Worker）**：维护 `panels` / `bridges` 端口映射，并将活跃面板 tabId 持久化到 `chrome.storage.session`；配合面板端 25 秒端口心跳与 `tabs.onUpdated (status === 'loading')` 自动重注，即便遭遇 MV3 Service Worker 休眠或 5 分钟回收重启也能在刷新后恢复捕获。
+- **`src/`（纯 ES 模块，面板与 Node 单元测试共用）**：
+  - `src/text-format.js`：苹果式中间截断（长 URL 路径保留首尾端点、长事件名与 ID 中间省略）、通用 JSON 高信号字段摘要、无 `innerHTML` 的安全 Markdown 块解析。
+  - `src/stream-parser.js`：边界层有状态流解析器（按流锁定格式，支持 WHATWG SSE 跨包分帧与 `: comment` 心跳、行缓冲 NDJSON、Vercel AI v4 Data Stream）。
+  - `src/protocol-registry.js`：领域层协议适配器注册表，覆盖 ChatGPT Web (`delta_encoding v1`)、DeepSeek Web (`response/fragments` `APPEND`/`SET`)、Grok Web NDJSON、Claude Web / Anthropic Messages、OpenAI Chat & Responses API、Vercel AI v4 & v5 UI Message Stream、Gemini、Ollama、AG-UI、A2A、MCP Streamable HTTP JSON-RPC 及通用回退。
+  - `src/stream-assembler.js`：基于注册表信号统一计算 TTFT、总耗时、速率、字节数，聚合正文/思考过程/工具调用，支持自定义 JSON dot-path 与连续增量折叠（`compactTimelineItems`）。
+  - `src/exporters.js`：导出 `.sse`、`.ndjson`、`.json` 及 `curl -N` 命令。
+  - `src/sample-streams.js`：内置多模型示例流（Claude Web、ChatGPT Web、DeepSeek Web、Grok Web）。
+- **`panel.html` / `panel.css` / `panel.js`**：三栏可拖拽/可折叠工作区（Streams | Events | Inspector），Signal/Raw 信号优先预览、增量折叠、隐藏心跳、搜索命中高亮、Markdown/纯文本切换、JSON 树一键钉选增量路径，rAF 合帧渲染，Dark/Light 自动跟随 DevTools 主题与中英日法 4 语言。
 
-### 2.2 隔离世界桥接层（`bridge.js` - ISOLATED World）
-- **执行环境**：扩展内容脚本上下文，与页面共享 DOM 但享有独立的 JS 运行沙箱，具备调用 `chrome.runtime` 的权限。
-- **消息转接**：监听 Window 上的 `message` 事件，严格校验 `event.data?.__sse_viewer === true` 签名，剥离内部标记后通过 `chrome.runtime.connect({ name: 'bridge' })` 端口转发至后台。
-- **断线重连与弹性消息队列**：
-  - 维护最大容量为 100 条的 `messageQueue` 环形缓冲。
-  - 当后台 Service Worker 休眠导致端口断开（`onDisconnect`）时，自动将待发送消息存入队列，并在 5 秒后尝试重新建连；建连成功后按序排空并补发缓冲帧，避免首包丢失。
+## 3. 验证、测试与发布流程
 
-### 2.3 后台路由与保活中枢（`background.js` - Service Worker）
-- **执行环境**：MV3 Service Worker 后台线程。
-- **端口映射路由**：
-  - 维护 `panels: Map<tabId, Port>` 与 `bridges: Map<tabId, Port>`，基于通信端口所属的 `tabId` 实现点对点精准路由。
-- **按需动态注入**：
-  - 收到面板发来的 `init` 握手报文后，调用 `chrome.scripting.executeScript` 先后向被调试标签页注入 `bridge.js`（ISOLATED 世界）与 `inject.js`（MAIN 世界），避免无效常驻。
-- **Service Worker 生命周期保活（Keepalive Ping）**：
-  - 应对 Chrome MV3 在无活动 30 秒后强制挂起 SW 的机制。
-  - 当检测到存在活跃连接（panel 或 bridge）时，启动 20 秒周期的定时保活，连接全部关闭时自动注销定时器以释放宿主系统资源。
+项目采用零打包器原生 ES Module 工程结构：
 
-### 2.4 面板呈现与交互层（`panel.js` & `panel.html` - DevTools Panel）
-- **UI 架构**：采用类似 Chrome Network 面板的左右/上下分割抽屉布局（1/3 概览列表 : 2/3 详情抽屉）。
-- **双级树状列表**：
-  - 一级为以 `streamId` 聚合的 SSE 连接会话（展示请求 URL、消息总数、连接打开时间、🟢/⚫ 活跃状态）。
-  - 二级为展开后按时间线排列的具体事件消息项（展示序号、事件类型、时间戳及载荷摘要）。
-- **详情抽屉三 Tab 架构**：
-  - **Data**：JSON 自动美化排版与着色展示。
-  - **Headers**：展示 Stream ID、URL、连接生命周期状态与协议元信息。
-  - **Raw**：SSE 原始文本帧或未经处理的原始载荷。
-- **前端弹性重连**：面板端口意外断开时，3 秒后自动重试（上限 10 次），右上角给出状态提示，且重连期间完整保留 `state.events` 内存数据。
-- **国际化（i18n）**：原生支持 `zh_CN`、`en`、`ja`、`fr` 四种语言，自动根据浏览器语言环境匹配。
+```bash
+npm test              # 运行 src/ 解析器、聚合器与导出器单元测试
+npm run validate      # 检查 manifest/package 版本一致性、必需文件与 4 语言文案
+npm run package       # 构建 Chrome 与 Edge 发布 ZIP 包
+npm run release:check # 审查 ZIP 内容并防止源码/测试/文档泄露
+npm run release       # 一键串行执行上述全部检查与打包
+```
 
-## 3. 协议支持与数据流解析规范
-
-扩展内置对以下数据传输协议的鲁棒解析能力：
-
-1. **标准 HTML5 SSE 协议**：
-   - 遵循 WHATWG Server-Sent Events 规范。
-   - 解析以 `\r?\n\r?\n` 切分的事件帧，提取 `data:`、`event:`、`id:`、`retry:` 字段，自动合并多行 `data:` 载荷。
-2. **纯 JSON 换行流（NDJSON / Line-delimited JSON）**：
-   - 针对现代 LLM Agent / Chat API 常见的不带 `data:` 前缀的流式 HTTP 响应。
-   - 逐行提取 JSON 对象，自动嗅探顶层 `type` / `event` 字段作为事件分类。
-3. **数据结构 Schema**：
-   ```typescript
-   interface SSEInspectorMessage {
-     __sse_viewer: boolean;
-     type: 'open' | 'message' | 'error' | 'close' | 'stream-open' | 'stream-close';
-     url: string;
-     time: string;
-     payload: {
-       streamId: string;
-       data?: string | object;
-       event?: string;
-       id?: string;
-       retry?: number;
-     };
-   }
-   ```
-4. **实时过滤逻辑**：
-   - 顶栏搜索框支持不区分大小写的模糊匹配，联动匹配 `url`、`type` 与 `event` 字段，秒级响应并即时过滤列表视图。
-
-## 4. 构建、验证与发布流程
-
-项目采用原生 ES Module 与零打包器（No-Bundler）极简工程链路，直接保障代码透明可审。
-
-- **验证指令**：
-  ```bash
-  # 1. 清单格式、规范与必需资源完整性自检
-  npm run validate
-  
-  # 2. 生成 Chrome 与 Edge 发布双端 ZIP 压缩包
-  npm run package
-  
-  # 3. 检查打包归档内容，杜绝源码与临时文件泄露
-  npm run release:check
-  
-  # 4. 一键串联完整发布前流水线
-  npm run release
-  ```
-- **多端打包机制（`scripts/package.mjs`）**：
-  - 读取根目录 `manifest.json` 版本号，清理并重建 `build/package/` 临时目录。
-  - 分别向 `build/package/chrome` 与 `build/package/edge` 阶段目录拷贝运行时必需文件：`background.js`、`bridge.js`、`devtools.html`、`devtools.js`、`inject.js`、`panel.html`、`panel.js`、各尺寸图标与 `_locales/`。
-  - 调用系统原生 `zip -X -q -r` 命令，输出到 `releases/sse-inspector-{chrome,edge}-v${version}.zip`。
-- **发布多文件联动契约**：
-  - 变更版本或接口功能时，必须同步核验以下文件：
-    1. `manifest.json`：`version` 字段。
-    2. `package.json`：`version` 字段保持一致。
-    3. `docs/privacy.html`：权限或网络行为变化时更新隐私说明。
-    4. `README.md` 与 `_locales/`：更新多语言文档与商店宣传文案。
-    5. `release-docs/release-checklist.md`：严格逐项勾选双浏览器手工验证项。
+改版本或公开功能时同步核验：`manifest.json`、`package.json`、`_locales/*`、`GROWTH.md`、`growth/`、`README.md`、`README_EN.md`、`docs/`、`release-docs/` 与 `store/`（含 `store/assets/` 商店截图与推广图）。发布前按 `release-docs/release-checklist.md` 在真实浏览器加载未打包目录完成手工冒烟，并确认线上 `privacy.html` 返回 `HTTP 200`。

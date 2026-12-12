@@ -1,186 +1,88 @@
 {
-  "extName": {
-    "message": "SSE Inspector",
-    "description": "Extension name"
-  },
-  "extDescription": {
-    "message": "Capture and visualize Server-Sent Events (SSE) in DevTools",
-    "description": "Extension description"
-  },
-  "filterPlaceholder": {
-    "message": "Filter by URL or event name (supports keywords)",
-    "description": "Filter input placeholder"
-  },
-  "clearButton": {
-    "message": "Clear",
-    "description": "Clear button text"
-  },
-  "detailsTitle": {
-    "message": "Details",
-    "description": "Details drawer title"
-  },
-  "tabData": {
-    "message": "Data",
-    "description": "Data tab"
-  },
-  "tabHeaders": {
-    "message": "Headers",
-    "description": "Headers tab"
-  },
-  "tabRaw": {
-    "message": "Raw",
-    "description": "Raw tab"
-  },
-  "emptyState": {
-    "message": "No SSE requests",
-    "description": "Empty state message"
-  },
-  "connectionOpen": {
-    "message": "Connection open",
-    "description": "Connection open tooltip"
-  },
-  "requestOverview": {
-    "message": "Request Overview",
-    "description": "Request overview title"
-  },
-  "messagesCount": {
-    "message": "$COUNT$ messages",
-    "description": "Messages count",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "10"
-      }
-    }
-  },
-  "labelUrl": {
-    "message": "URL",
-    "description": "URL label"
-  },
-  "labelStreamId": {
-    "message": "Stream ID",
-    "description": "Stream ID label"
-  },
-  "labelConnectionStatus": {
-    "message": "Connection Status",
-    "description": "Connection status label"
-  },
-  "labelFirstTime": {
-    "message": "First Time",
-    "description": "First time label"
-  },
-  "labelLastTime": {
-    "message": "Last Time",
-    "description": "Last time label"
-  },
-  "labelMessageCount": {
-    "message": "Message Count",
-    "description": "Message count label"
-  },
-  "labelTime": {
-    "message": "Time",
-    "description": "Time label"
-  },
-  "labelType": {
-    "message": "Type",
-    "description": "Type label"
-  },
-  "labelEvent": {
-    "message": "Event",
-    "description": "Event label"
-  },
-  "labelEventId": {
-    "message": "Event ID",
-    "description": "Event ID label"
-  },
-  "statusOpen": {
-    "message": "🟢 Open",
-    "description": "Open status"
-  },
-  "statusClosed": {
-    "message": "⚫ Closed",
-    "description": "Closed status"
-  },
-  "reconnecting": {
-    "message": "Connection lost, reconnecting...",
-    "description": "Reconnecting message"
-  },
-  "reconnectFailed": {
-    "message": "Connection failed: Please reload the extension",
-    "description": "Reconnect failed message"
-  },
-  "contextInvalidated": {
-    "message": "Extension context invalidated: Please reload the extension",
-    "description": "Context invalidated message"
-  },
-  "contextInvalidatedError": {
-    "message": "Extension context invalidated, please reload the extension.",
-    "description": "Context invalidated error message"
-  },
-  "connectionFailedError": {
-    "message": "Connection failed: Extension context invalidated, please reload the extension or refresh the page.",
-    "description": "Connection failed error message"
-  },
-  "languageLabel": {
-    "message": "Language",
-    "description": "Language selector label"
-  },
-  "langZhCn": {
-    "message": "简体中文",
-    "description": "Simplified Chinese"
-  },
-  "langEn": {
-    "message": "English",
-    "description": "English"
-  },
-  "langJa": {
-    "message": "日本語",
-    "description": "Japanese"
-  },
-  "langFr": {
-    "message": "Français",
-    "description": "French"
-  },
-  "copyButton": {
-    "message": "Copy",
-    "description": "Copy button"
-  },
-  "copiedToast": {
-    "message": "Copied to clipboard",
-    "description": "Copied toast message"
-  },
-  "autoScrollOn": {
-    "message": "Auto-scroll: ON",
-    "description": "Auto-scroll on label"
-  },
-  "autoScrollOff": {
-    "message": "Auto-scroll: OFF",
-    "description": "Auto-scroll off label"
-  },
-  "deleteRequest": {
-    "message": "Delete request",
-    "description": "Delete request tooltip"
-  },
-  "expandAll": {
-    "message": "Expand All",
-    "description": "Expand all JSON tree nodes"
-  },
-  "collapseAll": {
-    "message": "Collapse All",
-    "description": "Collapse all JSON tree nodes"
-  },
-  "copyItem": {
-    "message": "Copy this item",
-    "description": "Copy individual JSON item tooltip"
-  },
-  "eventsTrimmed": {
-    "message": "Old events auto-trimmed (exceeded $COUNT$ limit)",
-    "description": "Events trimmed notification",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "5000"
-      }
-    }
-  }
+  "extName": { "message": "SSE Inspector: fetch() & LLM Stream DevTools", "description": "Extension name (max 75 chars, no repeated keywords)" },
+  "extShortName": { "message": "SSE Inspect", "description": "Short name (max 12 chars)" },
+  "extDescription": { "message": "Inspect Server-Sent Events, fetch() streams, and NDJSON in DevTools. Reassemble LLM tokens, browse JSON trees, and copy cURL.", "description": "Extension summary (max 132 chars)" },
+  "recordingOn": { "message": "Recording" },
+  "recordingPaused": { "message": "Paused" },
+  "clearButton": { "message": "Clear" },
+  "preserveLog": { "message": "Preserve log" },
+  "filterPlaceholder": { "message": "Filter URL, event name, or payload..." },
+  "sampleButton": { "message": "Sample" },
+  "exportButton": { "message": "Export" },
+  "streamsTitle": { "message": "STREAMS" },
+  "timelineColEvent": { "message": "RAW WIRE PAYLOAD" },
+  "timelineColSignal": { "message": "SIGNAL PREVIEW" },
+  "modeSignal": { "message": "Signal" },
+  "modeRaw": { "message": "Raw" },
+  "compactDeltas": { "message": "Compact deltas" },
+  "hidePings": { "message": "Hide pings" },
+  "modeFormatted": { "message": "Formatted" },
+  "modePlain": { "message": "Plain" },
+  "pinDeltaPath": { "message": "Pin as delta path" },
+  "pinnedPathToast": { "message": "Pinned delta path: $1" },
+  "metricTokens": { "message": "Tokens" },
+  "tabStream": { "message": "Stream" },
+  "tabData": { "message": "Data" },
+  "tabHeaders": { "message": "Headers" },
+  "tabRaw": { "message": "Raw" },
+  "copyButton": { "message": "Copy" },
+  "copyCurl": { "message": "Copy cURL" },
+  "copyText": { "message": "Copy text" },
+  "copyPath": { "message": "Copy path" },
+  "copyValue": { "message": "Copy value" },
+  "copiedToast": { "message": "Copied to clipboard" },
+  "emptyTitle": { "message": "Waiting for SSE or NDJSON streams" },
+  "emptyDesc": { "message": "Trigger a streaming request on the inspected tab, or refresh the page — SSE Inspector re-attaches automatically without losing your panel." },
+  "loadSample": { "message": "Load sample stream" },
+  "reloadPage": { "message": "Reload inspected page" },
+  "statusConnecting": { "message": "Connecting to inspected tab..." },
+  "statusAttached": { "message": "Attached" },
+  "statusRestricted": { "message": "Restricted page (open a web page to capture)" },
+  "statusReconnecting": { "message": "Connection lost, reconnecting..." },
+  "statusFailed": { "message": "Disconnected — reload DevTools or the extension" },
+  "exportStreamSse": { "message": "Export stream as SSE" },
+  "exportStreamNdjson": { "message": "Export stream as NDJSON" },
+  "exportStreamJson": { "message": "Export stream as JSON" },
+  "exportAllJson": { "message": "Export all streams" },
+  "metricTtft": { "message": "TTFT" },
+  "metricDuration": { "message": "Duration" },
+  "metricEvents": { "message": "Events" },
+  "metricRate": { "message": "Rate" },
+  "metricSize": { "message": "Size" },
+  "metricProtocol": { "message": "Protocol" },
+  "metricModel": { "message": "Model" },
+  "reasoningTitle": { "message": "Reasoning" },
+  "assembledTitle": { "message": "Assembled Output" },
+  "toolCallsTitle": { "message": "Tool Calls" },
+  "deltaPathLabel": { "message": "Delta path:" },
+  "deltaPathPlaceholder": { "message": "Auto-detected (e.g. choices.0.delta.content)" },
+  "deltaPathHint": { "message": "Custom dot-path" },
+  "noTextAssembled": { "message": "No text delta stream detected. Enter a JSON dot-path below or switch to Data / Raw to inspect individual events." },
+  "expandAll": { "message": "Expand all" },
+  "collapseAll": { "message": "Collapse" },
+  "nestedJsonBadge": { "message": "parsed JSON" },
+  "stallBadge": { "message": "stall" },
+  "sectionGeneral": { "message": "General" },
+  "sectionResponseHeaders": { "message": "Response Headers" },
+  "sectionRequestHeaders": { "message": "Request Headers" },
+  "sectionRequestPayload": { "message": "Request Payload" },
+  "labelUrl": { "message": "Request URL" },
+  "labelMethod": { "message": "Request Method" },
+  "labelStatus": { "message": "Status Code" },
+  "labelProtocol": { "message": "Protocol" },
+  "labelStreamId": { "message": "Stream ID" },
+  "labelStarted": { "message": "Started" },
+  "labelEnded": { "message": "Ended" },
+  "statusOpen": { "message": "Open (streaming)" },
+  "statusClosed": { "message": "Closed" },
+  "noEventSelected": { "message": "Select an event from the timeline to inspect its payload." },
+  "noFilterMatch": { "message": "No events match the current filter." },
+  "deleteStream": { "message": "Remove stream" },
+  "allChip": { "message": "All" },
+  "liveCount": { "message": "$1 live · $2 total" },
+  "streamsCount": { "message": "$1 streams" },
+  "eventsTrimmed": { "message": "Old events trimmed (limit $1)" },
+  "ossAttribution": { "message": "Open source (MIT) by" },
+  "githubRepo": { "message": "GitHub" },
+  "moreTools": { "message": "More tools" }
 }

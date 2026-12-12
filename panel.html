@@ -1,493 +1,192 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
-    <meta charset="utf-8"/>
-    <style>
-      :root {
-        --surface: oklch(0.985 0.002 260);
-        --surface-raised: oklch(1 0 0);
-        --surface-header: oklch(0.97 0.003 255);
-        --surface-hover: oklch(0.95 0.004 256);
-        --surface-selected: oklch(0.94 0.04 254);
-        --surface-code: oklch(0.965 0.003 257);
-        --border: oklch(0.88 0.006 255);
-        --border-light: oklch(0.92 0.004 255);
-        --text: oklch(0.18 0.01 260);
-        --text-secondary: oklch(0.45 0.01 258);
-        --text-muted: oklch(0.60 0.008 256);
-        --accent: oklch(0.55 0.19 258);
-        --accent-hover: oklch(0.50 0.20 258);
-        --accent-subtle: oklch(0.92 0.04 258);
-        --success: oklch(0.55 0.14 148);
-        --success-subtle: oklch(0.92 0.04 150);
-        --warning: oklch(0.58 0.14 81);
-        --warning-subtle: oklch(0.93 0.05 82);
-        --danger: oklch(0.52 0.18 24);
-        --badge-bg: oklch(0.90 0.025 258);
-        --tag-event-bg: oklch(0.91 0.04 80);
-        --tag-event-text: oklch(0.50 0.13 75);
-        --tag-type-bg: oklch(0.90 0.04 150);
-        --tag-type-text: oklch(0.42 0.10 152);
-        --json-key: oklch(0.45 0.15 320);
-        --json-string: oklch(0.40 0.15 260);
-        --json-number: oklch(0.42 0.12 165);
-        --json-bool: oklch(0.38 0.17 270);
-        --json-null: oklch(0.55 0.01 260);
-        --json-bracket: oklch(0.50 0.01 260);
-        --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.04);
-        --rad: 6px;
-        --rad-sm: 4px;
-        --font-mono: 'SF Mono', 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', monospace;
-        --transition: 150ms ease-out;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --surface: oklch(0.15 0.008 260);
-          --surface-raised: oklch(0.18 0.008 260);
-          --surface-header: oklch(0.17 0.007 257);
-          --surface-hover: oklch(0.20 0.008 258);
-          --surface-selected: oklch(0.22 0.05 256);
-          --surface-code: oklch(0.19 0.007 259);
-          --border: oklch(0.25 0.007 258);
-          --border-light: oklch(0.22 0.006 257);
-          --text: oklch(0.88 0.005 260);
-          --text-secondary: oklch(0.65 0.007 256);
-          --text-muted: oklch(0.48 0.006 256);
-          --accent: oklch(0.70 0.15 258);
-          --accent-hover: oklch(0.75 0.14 258);
-          --accent-subtle: oklch(0.22 0.04 258);
-          --success: oklch(0.65 0.12 148);
-          --success-subtle: oklch(0.22 0.04 150);
-          --warning: oklch(0.68 0.12 81);
-          --warning-subtle: oklch(0.23 0.04 83);
-          --danger: oklch(0.58 0.16 24);
-          --badge-bg: oklch(0.25 0.03 258);
-          --tag-event-bg: oklch(0.24 0.03 80);
-          --tag-event-text: oklch(0.68 0.12 80);
-          --tag-type-bg: oklch(0.22 0.03 150);
-          --tag-type-text: oklch(0.62 0.10 152);
-          --json-key: oklch(0.65 0.14 318);
-          --json-string: oklch(0.62 0.14 260);
-          --json-number: oklch(0.60 0.11 165);
-          --json-bool: oklch(0.58 0.15 272);
-          --json-null: oklch(0.50 0.008 260);
-          --json-bracket: oklch(0.55 0.01 260);
-          --shadow-sm: 0 1px 3px oklch(0 0 0 / 0.15);
-        }
-      }
-
-      *, *::before, *::after { box-sizing: border-box; }
-
-      body {
-        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-        font-size: 13px;
-        line-height: 1.5;
-        margin: 0;
-        overflow: hidden;
-        height: 100vh;
-        background: var(--surface);
-        color: var(--text);
-      }
-
-      header {
-        display: flex;
-        gap: 8px;
-        padding: 6px 10px;
-        background: var(--surface-header);
-        border-bottom: 1px solid var(--border);
-      }
-      #filter {
-        flex: 1;
-        padding: 4px 10px;
-        font-size: 12px;
-        border: 1px solid var(--border);
-        border-radius: var(--rad-sm);
-        background: var(--surface-raised);
-        color: var(--text);
-        outline: none;
-        transition: border-color var(--transition);
-      }
-      #filter::placeholder { color: var(--text-muted); }
-      #filter:focus {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 1px oklch(0.55 0.19 258 / 0.2);
-      }
-
-      .toolbar { display: flex; gap: 6px; align-items: center; }
-
-      .btn {
-        padding: 3px 10px;
-        border: 1px solid var(--border);
-        border-radius: var(--rad-sm);
-        cursor: pointer;
-        background: var(--surface-raised);
-        color: var(--text-secondary);
-        font-size: 12px;
-        font-family: inherit;
-        transition: background var(--transition), border-color var(--transition), color var(--transition);
-        white-space: nowrap;
-      }
-      .btn:hover { background: var(--surface-hover); border-color: var(--text-muted); }
-
-      #container { display: flex; height: calc(100vh - 37px); }
-
-      #listContainer {
-        width: 100%;
-        overflow: auto;
-        background: var(--surface);
-        transition: width 300ms ease-out;
-      }
-      #listContainer.drawer-open { width: 38%; }
-
-      .request-group {
-        border-bottom: 1px solid var(--border-light);
-      }
-      .request-group:last-child { border-bottom: none; }
-
-      .request-header {
-        padding: 8px 12px;
-        background: var(--surface-raised);
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        transition: background var(--transition);
-      }
-      .request-header:hover { background: var(--surface-hover); }
-      .request-header.selected { background: var(--surface-selected); }
-      .request-header-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-      .request-header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-
-      .expand-icon {
-        font-size: 11px;
-        color: var(--text-muted);
-        transition: transform 200ms ease-out;
-        width: 14px;
-        text-align: center;
-        flex-shrink: 0;
-        user-select: none;
-      }
-      .expand-icon.expanded { transform: rotate(90deg); }
-
-      .request-url {
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        line-height: 1.4;
-      }
-      .request-time { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-
-      .message-count {
-        font-size: 11px;
-        background: var(--badge-bg);
-        color: var(--accent);
-        padding: 1px 8px;
-        border-radius: 10px;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .message-list {
-        display: none;
-        background: var(--surface);
-      }
-      .message-list.expanded { display: block; }
-
-      .message-item {
-        padding: 6px 12px 6px 36px;
-        border-bottom: 1px solid var(--border-light);
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        transition: background var(--transition);
-      }
-      .message-item:last-child { border-bottom: none; }
-      .message-item:hover { background: var(--surface-hover); }
-      .message-item.selected { background: var(--surface-selected); }
-      .message-item-left { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
-      .message-item-right { font-size: 11px; color: var(--text-muted); margin-left: 8px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-
-      .tag {
-        display: inline-flex;
-        align-items: center;
-        font-size: 10px;
-        font-weight: 600;
-        padding: 1px 6px;
-        border-radius: 3px;
-        letter-spacing: 0.02em;
-      }
-      .tag.type { background: var(--tag-type-bg); color: var(--tag-type-text); }
-      .tag.event { background: var(--tag-event-bg); color: var(--tag-event-text); }
-
-      .message-preview {
-        font-size: 11px;
-        color: var(--text-secondary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        max-width: 240px;
-      }
-
-      #drawer {
-        width: 0;
-        background: var(--surface-raised);
-        overflow: hidden;
-        transition: width 300ms ease-out;
-        display: flex;
-        flex-direction: column;
-        border-left: 1px solid var(--border);
-      }
-      #drawer.open { width: 62%; }
-
-      #drawerHeader {
-        padding: 8px 12px;
-        border-bottom: 1px solid var(--border);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: var(--surface-header);
-        min-height: 36px;
-      }
-      #drawerTitle {
-        font-weight: 600;
-        font-size: 13px;
-        color: var(--text);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      #closeDrawer {
-        cursor: pointer;
-        padding: 2px 8px;
-        border-radius: var(--rad-sm);
-        background: transparent;
-        border: none;
-        font-size: 18px;
-        color: var(--text-muted);
-        line-height: 1;
-        transition: background var(--transition), color var(--transition);
-      }
-      #closeDrawer:hover { background: var(--surface-hover); color: var(--text); }
-
-      #drawerTabs {
-        display: flex;
-        border-bottom: 1px solid var(--border);
-        background: var(--surface-header);
-      }
-      .tab {
-        padding: 8px 16px;
-        cursor: pointer;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        border-bottom: 2px solid transparent;
-        transition: color var(--transition), border-color var(--transition);
-        user-select: none;
-      }
-      .tab:hover { color: var(--text); }
-      .tab.active {
-        color: var(--accent);
-        border-bottom-color: var(--accent);
-      }
-
-      #drawerContent {
-        flex: 1;
-        overflow: auto;
-        padding: 14px;
-      }
-      .tab-panel { display: none; }
-      .tab-panel.active { display: block; }
-
-      .info-row {
-        display: flex;
-        padding: 7px 0;
-        border-bottom: 1px solid var(--border-light);
-      }
-      .info-row:last-child { border-bottom: none; }
-      .info-label {
-        width: 100px;
-        font-weight: 600;
-        color: var(--text-secondary);
-        font-size: 12px;
-        flex-shrink: 0;
-      }
-      .info-value {
-        flex: 1;
-        font-size: 12px;
-        color: var(--text);
-        word-break: break-all;
-      }
-
-      .json-view {
-        background: var(--surface-code);
-        padding: 12px;
-        border-radius: var(--rad);
-        overflow: auto;
-        font-family: var(--font-mono);
-        font-size: 12px;
-        line-height: 1.6;
-        white-space: pre-wrap;
-        word-break: break-all;
-        border: 1px solid var(--border-light);
-      }
-
-      .empty-state {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 48px 20px;
-        text-align: center;
-        color: var(--text-muted);
-        font-size: 13px;
-        gap: 8px;
-      }
-      .empty-state::before {
-        content: '';
-        width: 40px;
-        height: 40px;
-        opacity: 0.25;
-        background: currentColor;
-        mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>') center/contain no-repeat;
-      }
-
-      .json-tree { font-family: var(--font-mono); font-size: 12px; line-height: 1.65; }
-      .json-row { white-space: nowrap; }
-      .json-toggle {
-        color: var(--text-muted);
-        user-select: none;
-        margin-right: 2px;
-        transition: color var(--transition);
-      }
-      .json-toggle:hover { color: var(--text); }
-      .json-key { color: var(--json-key); }
-      .json-string { color: var(--json-string); }
-      .json-number { color: var(--json-number); font-variant-numeric: tabular-nums; }
-      .json-bool { color: var(--json-bool); }
-      .json-null { color: var(--json-null); font-style: italic; }
-      .json-bracket { color: var(--json-bracket); }
-
-      .json-row-copy {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 18px;
-        height: 18px;
-        margin-left: 4px;
-        cursor: pointer;
-        opacity: 0;
-        color: var(--text-muted);
-        vertical-align: middle;
-        transition: opacity 150ms ease-out, color var(--transition), background var(--transition);
-        user-select: none;
-        border-radius: 3px;
-        flex-shrink: 0;
-      }
-      .json-row:hover .json-row-copy { opacity: 1; }
-      .json-row-copy:hover { color: var(--accent); background: var(--accent-subtle); }
-      .json-row-copy.copied { color: var(--success); opacity: 1; }
-
-      .copy-btn {
-        padding: 4px 10px;
-        border: 1px solid var(--border);
-        border-radius: var(--rad-sm);
-        cursor: pointer;
-        background: var(--surface-raised);
-        color: var(--text-secondary);
-        font-size: 12px;
-        font-family: inherit;
-        transition: background var(--transition), border-color var(--transition), color var(--transition);
-      }
-      .copy-btn:hover { background: var(--accent-subtle); border-color: var(--accent); }
-      .copy-btn.copied { background: var(--success-subtle); border-color: var(--success); color: var(--success); }
-
-      #autoScroll { font-size: 11px; min-width: 90px; }
-      #autoScroll.on { background: var(--success-subtle); border-color: var(--success); color: var(--success); }
-      #autoScroll.off { background: var(--warning-subtle); border-color: var(--warning); color: var(--warning); }
-
-      .delete-request-btn {
-        cursor: pointer;
-        color: var(--text-muted);
-        font-size: 15px;
-        padding: 0 4px;
-        border: none;
-        background: none;
-        line-height: 1;
-        border-radius: 3px;
-        transition: color var(--transition), background var(--transition);
-      }
-      .delete-request-btn:hover { color: var(--danger); background: oklch(0.52 0.18 24 / 0.08); }
-
-      .toast {
-        position: fixed;
-        bottom: 16px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: oklch(0.25 0.01 260);
-        color: oklch(0.92 0.005 260);
-        padding: 7px 16px;
-        border-radius: var(--rad);
-        font-size: 12px;
-        font-family: inherit;
-        z-index: 9999;
-        opacity: 0;
-        transition: opacity 300ms ease-out;
-        pointer-events: none;
-        box-shadow: 0 4px 12px oklch(0 0 0 / 0.15);
-      }
-      .toast.show { opacity: 1; }
-
-      #reconnect-notice {
-        font-family: inherit;
-        box-shadow: 0 2px 8px oklch(0 0 0 / 0.12);
-      }
-    </style>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SSE Inspector</title>
+    <link rel="stylesheet" href="panel.css" />
   </head>
   <body>
-    <header>
-      <input id="filter" data-i18n-placeholder="filterPlaceholder"/>
-      <div class="toolbar">
-        <select id="langSelector" class="btn" style="margin-right: 4px;">
-          <option value="zh_CN">简体中文</option>
-          <option value="en">English</option>
+    <div class="app-shell">
+      <header class="toolbar" role="toolbar" aria-label="SSE Inspector toolbar">
+        <button id="sidebarToggleBtn" class="tb-btn icon-only" type="button" title="Toggle streams sidebar ([)" aria-label="Toggle streams sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2" />
+            <path d="M9 4v16" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </button>
+
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="3" stroke="currentColor" stroke-width="2.2" />
+            <path d="M10 10Q8 12 8 16Q8 20 10 22M22 10Q24 12 24 16Q24 20 22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M6 6Q3 9 3 16Q3 23 6 26M26 6Q29 9 29 16Q29 23 26 26" stroke="currentColor" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </span>
+
+        <button id="recordBtn" class="tb-btn recording" type="button">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span id="recordBtnLabel" data-i18n="recordingOn">Recording</span>
+        </button>
+
+        <button id="clearBtn" class="tb-btn" type="button" data-i18n="clearButton">Clear</button>
+
+        <button id="preserveBtn" class="tb-btn" type="button" data-i18n="preserveLog">Preserve log</button>
+
+        <div id="searchWrap" class="search-wrap">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+              <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
+          <input id="filterInput" class="search-input" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="filterPlaceholder" placeholder="Filter URL, event name, or payload..." />
+          <button id="regexBtn" class="regex-btn" type="button" title="Toggle regular expression">.*</button>
+        </div>
+
+        <button id="sampleBtn" class="tb-btn" type="button" data-i18n="sampleButton">Sample</button>
+
+        <button id="exportBtn" class="tb-btn" type="button" aria-haspopup="menu" aria-expanded="false">
+          <span data-i18n="exportButton">Export</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+
+        <select id="langSelector" class="tb-select" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="zh_CN">中文</option>
           <option value="ja">日本語</option>
-          <option value="fr">Français</option>
+          <option value="fr">FR</option>
         </select>
-        <button id="autoScroll" class="btn on">自动滚动: 开</button>
-        <button id="clear" class="btn" data-i18n="clearButton">清空</button>
-      </div>
-    </header>
-    <div id="container">
-      <div id="listContainer">
-        <div id="list"></div>
-      </div>
-      <div id="drawer">
-        <div id="drawerHeader">
-          <div id="drawerTitle" data-i18n="detailsTitle">详细信息</div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <button id="expandAllBtn" class="copy-btn" data-i18n="expandAll">全部展开</button>
-            <button id="copyBtn" class="copy-btn" data-i18n="copyButton">复制</button>
-            <button id="closeDrawer">×</button>
+      </header>
+
+      <main id="workspace" class="workspace hidden">
+        <!-- Pane 1: Streams Rail -->
+        <section id="streamsPane" class="pane streams-pane" aria-label="Captured streams">
+          <div class="pane-header">
+            <span class="pane-title" data-i18n="streamsTitle">STREAMS</span>
+            <span id="streamsMeta" class="pane-meta">0</span>
           </div>
+          <div id="streamsList" class="streams-list" role="listbox"></div>
+        </section>
+
+        <div id="splitter1" class="splitter" role="separator" aria-orientation="vertical"></div>
+
+        <!-- Pane 2: Event Timeline -->
+        <section id="eventsPane" class="pane events-pane" aria-label="Event timeline">
+          <div class="timeline-controls">
+            <div class="seg-group" role="group" aria-label="Preview mode">
+              <button id="modeSignalBtn" class="seg-btn active" type="button" data-i18n="modeSignal">Signal</button>
+              <button id="modeRawBtn" class="seg-btn" type="button" data-i18n="modeRaw">Raw</button>
+            </div>
+            <button id="compactDeltasBtn" class="filter-chip" type="button" data-i18n="compactDeltas">Compact deltas</button>
+            <button id="hidePingsBtn" class="filter-chip" type="button" data-i18n="hidePings">Hide pings</button>
+          </div>
+          <div id="chipsBar" class="chips-bar"></div>
+          <div class="timeline-head">
+            <span class="th-seq">#</span>
+            <span id="timelineColHeader" class="th-body" data-i18n="timelineColSignal">SIGNAL PREVIEW</span>
+            <span class="th-delta">
+              <button id="autoScrollBtn" class="pin-scroll-btn on" type="button" title="Auto-scroll">↓</button>
+              <span>Δt</span>
+            </span>
+          </div>
+          <div id="eventsList" class="events-list" tabindex="0" role="listbox"></div>
+        </section>
+
+        <div id="splitter2" class="splitter" role="separator" aria-orientation="vertical"></div>
+
+        <!-- Pane 3: Inspector -->
+        <section id="inspectorPane" class="pane inspector-pane" aria-label="Stream inspector">
+          <div class="inspector-bar">
+            <div class="tabs-group" role="tablist">
+              <button class="tab-btn active" type="button" role="tab" data-tab="stream" data-i18n="tabStream">Stream</button>
+              <button class="tab-btn" type="button" role="tab" data-tab="data" data-i18n="tabData">Data</button>
+              <button class="tab-btn" type="button" role="tab" data-tab="headers" data-i18n="tabHeaders">Headers</button>
+              <button class="tab-btn" type="button" role="tab" data-tab="raw" data-i18n="tabRaw">Raw</button>
+            </div>
+            <div class="inspector-actions">
+              <button id="copyCurlBtn" class="tb-btn" type="button" data-i18n="copyCurl" style="display:none;">Copy cURL</button>
+              <button id="copyPrimaryBtn" class="tb-btn" type="button" data-i18n="copyButton">Copy</button>
+            </div>
+          </div>
+
+          <div class="inspector-body">
+            <div id="tabStream" class="tab-panel active" role="tabpanel"></div>
+            <div id="tabData" class="tab-panel" role="tabpanel"></div>
+            <div id="tabHeaders" class="tab-panel" role="tabpanel"></div>
+            <div id="tabRaw" class="tab-panel" role="tabpanel"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Empty State -->
+      <section id="emptyShell" class="empty-shell" aria-label="Waiting for streams">
+        <div class="empty-heading-row">
+          <span class="empty-icon-inline" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="3" stroke="currentColor" stroke-width="2.2" />
+              <path d="M10 10Q8 12 8 16Q8 20 10 22M22 10Q24 12 24 16Q24 20 22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <path d="M6 6Q3 9 3 16Q3 23 6 26M26 6Q29 9 29 16Q29 23 26 26" stroke="currentColor" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
+          <h1 class="empty-title" data-i18n="emptyTitle">Waiting for SSE or NDJSON streams</h1>
         </div>
-        <div id="drawerTabs">
-          <div class="tab active" data-tab="data" data-i18n="tabData">Data</div>
-          <div class="tab" data-tab="headers" data-i18n="tabHeaders">Headers</div>
-          <div class="tab" data-tab="raw" data-i18n="tabRaw">Raw</div>
+        <p class="empty-desc" data-i18n="emptyDesc">Trigger a streaming request on the inspected tab, or refresh the page — SSE Inspector re-attaches automatically without losing your panel.</p>
+        <div class="empty-protocols">
+          <span class="proto-chip">EventSource (named events)</span>
+          <span class="proto-chip">fetch() ReadableStream / pipeThrough</span>
+          <span class="proto-chip">NDJSON &amp; LLM Streams</span>
         </div>
-        <div id="drawerContent">
-          <div class="tab-panel active" id="tabData"></div>
-          <div class="tab-panel" id="tabHeaders"></div>
-          <div class="tab-panel" id="tabRaw"></div>
+        <div class="empty-actions">
+          <button id="emptySampleBtn" class="tb-btn primary" type="button" data-i18n="loadSample">Load sample stream</button>
+          <button id="emptyReloadBtn" class="tb-btn" type="button" data-i18n="reloadPage">Reload inspected page</button>
         </div>
-      </div>
+        <div class="empty-oss">
+          <span data-i18n="ossAttribution">Open source (MIT) by</span>
+          <a href="https://github.com/EvilIrving" target="_blank" rel="noopener noreferrer">@EvilIrving</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/EvilIrving/sse-viewer" target="_blank" rel="noopener noreferrer" data-i18n="githubRepo">GitHub</a>
+        </div>
+      </section>
+
+      <footer class="statusbar">
+        <div class="status-left">
+          <span id="connDot" class="conn-dot"></span>
+          <span id="statusText" data-i18n="statusConnecting">Connecting to inspected tab...</span>
+        </div>
+        <div class="status-end">
+          <span id="statusRight" class="status-right">↑↓ Navigate · ⌘K Filter · 0 / 5,000</span>
+          <a class="status-gh-link" href="https://github.com/EvilIrving/sse-viewer" target="_blank" rel="noopener noreferrer" title="SSE Inspector on GitHub (MIT)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.72 0 0 .84-.28 2.75 1.05A9.35 9.35 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z" />
+            </svg>
+            <span>GitHub</span>
+          </a>
+        </div>
+      </footer>
     </div>
-    <div id="toast" class="toast"></div>
-    <script src="panel.js"></script>
+
+    <div id="exportMenu" class="dropdown-menu hidden" role="menu">
+      <button class="dropdown-item" type="button" data-export="sse">
+        <span data-i18n="exportStreamSse">Export stream as SSE</span>
+        <span class="ext-hint">.sse</span>
+      </button>
+      <button class="dropdown-item" type="button" data-export="ndjson">
+        <span data-i18n="exportStreamNdjson">Export stream as NDJSON</span>
+        <span class="ext-hint">.ndjson</span>
+      </button>
+      <button class="dropdown-item" type="button" data-export="json">
+        <span data-i18n="exportStreamJson">Export stream as JSON</span>
+        <span class="ext-hint">.json</span>
+      </button>
+      <button class="dropdown-item" type="button" data-export="all">
+        <span data-i18n="exportAllJson">Export all streams</span>
+        <span class="ext-hint">.json</span>
+      </button>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="panel.js"></script>
   </body>
 </html>

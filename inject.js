@@ -1,493 +1,612 @@
-// inject.js（主世界脚本，拦截 EventSource 和 fetch(text/event-stream)）
+// inject.js — MAIN World streaming capture engine for SSE Inspector v2.0.
+// Captures native EventSource (including custom named events), fetch() ReadableStream
+// (getReader / pipeThrough / pipeTo / for-await), and streaming XMLHttpRequest.
+// Zero telemetry, zero console hijacking, zero hardcoded domain blacklists.
 (function () {
-  // 防止重复注入
-  if (window.__sse_viewer_inject_installed) {
+  if (window.__sse_inspector_inject_v2) {
     return;
   }
-  window.__sse_viewer_inject_installed = true;
+  window.__sse_inspector_inject_v2 = true;
 
-  function post(type, url, payload) {
-    // 智能过滤：排除明显不是 SSE 流的请求
-    // 但保留关键的 AI 对话请求
-    const isAIChatRequest = url && (
-      // Claude
-      url.includes('chat_conversations') || url.includes('/chat/') ||
-      // Grok
-      url.includes('/conversations/') && url.includes('/responses') ||
-      url.includes('/app-chat/conversations') ||
-      // ChatGPT/OpenAI
-      url.includes('conversations') && url.includes('openai') ||
-      url.includes('/v1/chat') ||
-      // 其他 AI 服务
-      url.includes('anthropic') || url.includes('huggingface') || url.includes('together') ||
-      url.includes('bedrock') || url.includes('azure') ||
-      // 夸克 / 通义千问
-      url.includes('quark') || url.includes('tongyi') || url.includes('qianwen') ||
-      url.includes('aliyun') && (url.includes('chat') || url.includes('stream'))
-    );
-    
-    const shouldIgnore = url && !isAIChatRequest && (
-      // 过滤分析和追踪工具
-      url.includes('mixpanel') ||
-      url.includes('segment') ||
-      url.includes('google-analytics') ||
-      url.includes('analytics') ||
-      url.includes('facebook.com') ||
-      url.includes('sentry') ||
-      url.includes('amplitude') ||
-      url.includes('intercom') ||
-      url.includes('datadog') ||
-      url.includes('newrelic') ||
-      url.includes('bugsnag') ||
-      url.includes('rollbar') ||
-      url.includes('raygun') ||
-      url.includes('loggly') ||
-      url.includes('splunk') ||
-      url.includes('logs') && url.includes('elastic') ||
-      // 过滤广告和营销
-      url.includes('ads') ||
-      url.includes('advert') ||
-      url.includes('doubleclick') ||
-      url.includes('tracking') ||
-      url.includes('pixel') ||
-      // 过滤 CDN 和 静态资源
-      url.includes('cdn') ||
-      url.includes('static') ||
-      url.includes('.png') || url.includes('.jpg') || url.includes('.gif') || url.includes('.webp') ||
-      url.includes('.css') || url.includes('.js') && !url.includes('grok') && !url.includes('claude') && !url.includes('openai') ||
-      // 过滤其他无关服务
-      url.includes('stripe.com') ||
-      url.includes('slack') ||
-      url.includes('github.com/') ||
-      url.includes('gravatar') ||
-      url.includes('cloudflare')
-    );
-    
-    if (shouldIgnore && type !== 'warn') {
-      return; // 静默忽略这些请求
+  const MAX_REQUEST_BODY_CHARS = 65536;
+  const DEFINITE_STREAM_CT = /text\/event-stream|application\/(x-ndjson|ndjson|jsonl|stream\+json|json-seq)/i;
+  const CANDIDATE_STREAM_CT = /application\/json|text\/plain/i;
+
+  let streamCounter = 0;
+  function nextStreamId(prefix) {
+    streamCounter += 1;
+    return `${prefix}_${Date.now()}_${streamCounter}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function resolveUrl(input) {
+    try {
+      return new URL(String(input), window.location.href).href;
+    } catch {
+      return String(input || '');
     }
-    
-    window.postMessage({ __sse_viewer: true, type, url, time: Date.now(), payload }, '*');
-  }
-  
-  // 调试日志（可通过 sessionStorage 控制）
-  const enableDebug = sessionStorage.getItem('sse-viewer-debug') === 'true';
-  function debug(msg, data) {
-    if (enableDebug) console.log('[SSE Inspector]', msg, data);
   }
 
-  // 1) 拦截原生 EventSource
+  function post(type, payload) {
+    try {
+      window.postMessage(
+        {
+          __sse_viewer: true,
+          version: 2,
+          type,
+          time: Date.now(),
+          payload,
+        },
+        '*'
+      );
+    } catch {
+      // Ignore postMessage cloning failures on exotic frames
+    }
+  }
+
+  function headersToObject(headersInit) {
+    const out = {};
+    if (!headersInit) return out;
+    try {
+      if (headersInit instanceof Headers) {
+        headersInit.forEach((v, k) => {
+          out[k.toLowerCase()] = v;
+        });
+      } else if (Array.isArray(headersInit)) {
+        for (const entry of headersInit) {
+          if (Array.isArray(entry) && entry.length >= 2) {
+            out[String(entry[0]).toLowerCase()] = String(entry[1]);
+          }
+        }
+      } else if (typeof headersInit === 'object') {
+        for (const [k, v] of Object.entries(headersInit)) {
+          if (v !== undefined && v !== null) {
+            out[k.toLowerCase()] = String(v);
+          }
+        }
+      }
+    } catch {}
+    return out;
+  }
+
+  function serializeRequestBody(body) {
+    if (body == null) return null;
+    if (typeof body === 'string') {
+      return body.length > MAX_REQUEST_BODY_CHARS
+        ? body.slice(0, MAX_REQUEST_BODY_CHARS) + '\n/* truncated */'
+        : body;
+    }
+    if (body instanceof URLSearchParams) {
+      return body.toString();
+    }
+    return null;
+  }
+
+  function looksLikeStreamText(text) {
+    if (!text) return false;
+    const trimmed = text.trimStart();
+    if (!trimmed) return false;
+    // Standard SSE fields or comment line
+    if (
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('event:') ||
+      trimmed.startsWith('id:') ||
+      trimmed.startsWith('retry:') ||
+      trimmed.startsWith(':')
+    ) {
+      return true;
+    }
+    // Vercel AI Data Stream Protocol (e.g. 0:"hello"\n, g:"thought"\n, 9:{...})
+    if (/^[02389abcdefg]:/.test(trimmed)) {
+      return true;
+    }
+    // NDJSON: first newline-terminated line is a complete JSON object
+    if (trimmed.startsWith('{')) {
+      const nl = trimmed.indexOf('\n');
+      if (nl > 1) {
+        const firstLine = trimmed.slice(0, nl).trim();
+        if (firstLine.endsWith('}')) {
+          try {
+            JSON.parse(firstLine);
+            return true;
+          } catch {}
+        }
+      }
+    }
+    return false;
+  }
+
+  function chunkByteLength(value) {
+    if (!value) return 0;
+    if (typeof value === 'string') return value.length;
+    if (typeof value.byteLength === 'number') return value.byteLength;
+    return 0;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1) Native EventSource (including custom named events via addEventListener)
+  // ---------------------------------------------------------------------------
   try {
     const OriginalEventSource = window.EventSource;
-    if (OriginalEventSource) {
-      const Wrapped = function (url, init) {
-        const es = new OriginalEventSource(url, init);
-        es.addEventListener('open', () => {
-          post('open', url, { lastEventId: es.lastEventId, readyState: es.readyState });
+    if (typeof OriginalEventSource === 'function') {
+      const origAddEventListener = OriginalEventSource.prototype.addEventListener;
+      const origClose = OriginalEventSource.prototype.close;
+
+      const WrappedEventSource = function EventSource(url, eventSourceInitDict) {
+        const es =
+          eventSourceInitDict !== undefined
+            ? new OriginalEventSource(url, eventSourceInitDict)
+            : new OriginalEventSource(url);
+
+        const resolvedUrl = resolveUrl(url);
+        const streamId = nextStreamId('es');
+        const hookedEvents = new Set(['open', 'message', 'error']);
+        let isClosed = false;
+
+        post('stream-open', {
+          streamId,
+          url: resolvedUrl,
+          method: 'GET',
+          status: 200,
+          statusText: 'OK',
+          protocol: 'eventsource',
+          format: 'sse',
+          contentType: 'text/event-stream',
+          requestHeaders: { accept: 'text/event-stream' },
+          requestBody: null,
+          responseHeaders: { 'content-type': 'text/event-stream' },
+          withCredentials: Boolean(eventSourceInitDict?.withCredentials),
         });
-        es.addEventListener('message', (evt) => {
-          let json = null;
-          try { json = JSON.parse(evt.data); } catch {}
-          post('message', url, {
-            data: evt.data,
-            event: evt.type || 'message',
-            id: evt.lastEventId || es.lastEventId || undefined,
-            json,
+
+        function emitEsEvent(evt) {
+          const data = typeof evt.data === 'string' ? evt.data : String(evt.data ?? '');
+          const eventName = evt.type || 'message';
+          const eventId = evt.lastEventId || undefined;
+          const rawLines = [];
+          if (eventName !== 'message') rawLines.push(`event: ${eventName}`);
+          if (eventId) rawLines.push(`id: ${eventId}`);
+          for (const part of data.split('\n')) {
+            rawLines.push(`data: ${part}`);
+          }
+          post('stream-event', {
+            streamId,
+            url: resolvedUrl,
+            event: eventName,
+            wireEvent: eventName,
+            id: eventId,
+            data,
+            raw: rawLines.join('\n'),
+            byteLength: data.length,
+          });
+        }
+
+        origAddEventListener.call(es, 'open', () => {
+          post('stream-state', {
+            streamId,
+            isOpen: true,
+            readyState: es.readyState,
           });
         });
-        es.addEventListener('error', () => {
-          post('error', url, { readyState: es.readyState });
+
+        origAddEventListener.call(es, 'message', emitEsEvent);
+
+        origAddEventListener.call(es, 'error', () => {
+          const closed = es.readyState === OriginalEventSource.CLOSED;
+          if (closed) isClosed = true;
+          post('stream-error', {
+            streamId,
+            readyState: es.readyState,
+            closed,
+            message: closed ? 'EventSource closed with error' : 'EventSource reconnecting',
+          });
         });
-        const close = es.close.bind(es);
-        es.close = function () {
-          post('close', url, {});
-          return close();
+
+        // Spy on custom named event listeners registered by the page
+        es.addEventListener = function (type, listener, options) {
+          if (typeof type === 'string' && !hookedEvents.has(type)) {
+            hookedEvents.add(type);
+            origAddEventListener.call(es, type, emitEsEvent);
+          }
+          return origAddEventListener.call(this, type, listener, options);
         };
+
+        es.close = function () {
+          if (!isClosed) {
+            isClosed = true;
+            post('stream-close', { streamId, reason: 'closed' });
+          }
+          return origClose.call(this);
+        };
+
         return es;
       };
-      Wrapped.prototype = OriginalEventSource.prototype;
-      Wrapped.CONNECTING = OriginalEventSource.CONNECTING;
-      Wrapped.OPEN = OriginalEventSource.OPEN;
-      Wrapped.CLOSED = OriginalEventSource.CLOSED;
-      Object.defineProperty(window, 'EventSource', { value: Wrapped });
+
+      WrappedEventSource.prototype = OriginalEventSource.prototype;
+      WrappedEventSource.CONNECTING = OriginalEventSource.CONNECTING;
+      WrappedEventSource.OPEN = OriginalEventSource.OPEN;
+      WrappedEventSource.CLOSED = OriginalEventSource.CLOSED;
+      Object.defineProperty(window, 'EventSource', {
+        value: WrappedEventSource,
+        configurable: true,
+        writable: true,
+      });
     }
   } catch (e) {
-    post('warn', 'EventSource', { message: String(e) });
+    post('warn', { source: 'EventSource', message: String(e) });
   }
 
-  // 2) 拦截 ReadableStream.getReader() - 这是 @microsoft/fetch-event-source 的关键
+  // ---------------------------------------------------------------------------
+  // 2) fetch() + Lazy ReadableStream Body Tap
+  //    Captures getReader(), pipeThrough(), pipeTo(), and for-await without
+  //    locking the body prematurely or interfering with res.json() / res.text().
+  // ---------------------------------------------------------------------------
   try {
-    const OriginalReadableStream = window.ReadableStream;
-    if (OriginalReadableStream && OriginalReadableStream.prototype.getReader) {
-      const origGetReader = OriginalReadableStream.prototype.getReader;
-      
-      OriginalReadableStream.prototype.getReader = function(options) {
-        const reader = origGetReader.call(this, options);
-        
-        // 检查这个流是否来自 text/event-stream 响应
-        // 我们需要在 fetch 时标记这个流
-        if (this.__sse_viewer_url) {
-          const url = this.__sse_viewer_url;
-          // 为每个 ReadableStream 实例生成唯一的 streamId
-          // 这样即使 URL 相同，也能区分不同的连接
-          const streamId = `stream_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          const originalRead = reader.read.bind(reader);
-          const decoder = new TextDecoder('utf-8');
-          let buf = '';
-          
-          debug('Intercepted getReader for SSE stream', { url, streamId });
-          post('stream-open', url, { streamId });
-          
-          reader.read = async function() {
-            const result = await originalRead();
-            
-            if (result.done) {
-              debug('Stream done', { url, streamId });
-              post('stream-close', url, { streamId });
-              return result;
-            }
-            
-            try {
-              const chunk = decoder.decode(result.value, { stream: true });
-              debug('Chunk received', { url, length: chunk.length, preview: chunk.substring(0, 100) });
-              
-              // 检测是否为纯 JSON 流或标准 SSE 格式
-              // 1. 纯JSON流：每行一个JSON对象，无 data:/event:/id:/retry: 前缀
-              // 2. 标准SSE：有 data:/event:/id:/retry: 等前缀
-              const hasSSEFormat = chunk.includes('data:') || chunk.includes('event:');
-              
-              if (!hasSSEFormat) {
-                // 纯JSON流或JSON数据
-                const lines = chunk.split(/\r?\n/).filter(l => l.trim());
-                for (const line of lines) {
-                  let json = null;
-                  try { json = JSON.parse(line); } catch {}
-                  if (json) {
-                    post('message', url, {
-                      streamId,
-                      data: line,
-                      event: json.type || json.event || 'message',
-                      json
-                    });
-                  } else if (line.trim()) {
-                    // 不是JSON的行，也记录元数据
-                    post('message', url, {
-                      streamId,
-                      data: line,
-                      event: 'message',
-                      json: null
-                    });
-                  }
-                }
-              } else {
-                // 标准 SSE 格式
-                buf += chunk;
-                const frames = buf.split(/\r?\n\r?\n/);
-                buf = frames.pop() || '';
-                
-                for (const frame of frames) {
-                  if (!frame.trim()) continue;
-                  
-                  const lines = frame.split(/\r?\n/);
-                  const msg = { data: '', event: 'message' };
-                  
-                  for (const line of lines) {
-                    if (line.startsWith('data:')) {
-                      const dataContent = line.slice(5);
-                      msg.data += (dataContent.startsWith(' ') ? dataContent.slice(1) : dataContent) + '\n';
-                    } else if (line.startsWith('event:')) {
-                      msg.event = line.slice(6).trim() || 'message';
-                    } else if (line.startsWith('id:')) {
-                      msg.id = line.slice(3).trim();
-                    } else if (line.startsWith('retry:')) {
-                      const r = parseInt(line.slice(6).trim(), 10);
-                      if (!Number.isNaN(r)) msg.retry = r;
-                    }
-                  }
-                  
-                  if (msg.data.endsWith('\n')) msg.data = msg.data.slice(0, -1);
-                  let json = null;
-                  try { json = JSON.parse(msg.data); } catch {}
-                  post('message', url, { streamId, ...msg, json });
-                }
-              }
-            } catch (e) {
-              debug('Parse error', e);
-            }
-            
-            return result;
-          };
-        }
-        
-        return reader;
-      };
-      
-      debug('ReadableStream.getReader intercepted');
-    }
-  } catch (e) {
-    post('warn', 'getReader-init', { message: String(e) });
-  }
+    const origFetch = window.fetch;
+    const origBodyDesc = Object.getOwnPropertyDescriptor(Response.prototype, 'body');
 
-  // 3) 拦截 XMLHttpRequest (XHR) - 查看是否使用 XHR 个性化流
-  try {
-    const OriginalXHR = window.XMLHttpRequest;
-    const XHRPrototype = OriginalXHR.prototype;
-    const origOpen = XHRPrototype.open;
-    const origSend = XHRPrototype.send;
-    
-    XHRPrototype.open = function(method, url, ...rest) {
-      this.__sse_viewer_url = url;
-      this.__sse_viewer_method = method;
-      return origOpen.apply(this, [method, url, ...rest]);
-    };
-    
-    XHRPrototype.send = function(...args) {
-      const xhr = this;
-      const url = xhr.__sse_viewer_url;
-      const method = xhr.__sse_viewer_method;
-      
-      debug('XHR send', { url, method });
-      
-      let receivedChunks = '';
-      let hasStartedReceiving = false;
-      let streamOpened = false;
-      
-      // 方法 1: 通过 onreadystatechange 监听
-      const origOnReadyStateChange = xhr.onreadystatechange;
-      const handleReadyStateChange = function() {
-        if (xhr.readyState === 2) {
-          const ct = xhr.getResponseHeader('content-type') || '';
-          if ((ct.includes('application/json') || ct.includes('text/event-stream')) && !streamOpened) {
-            streamOpened = true;
-            debug('XHR streaming detected', { url, contentType: ct });
-            post('stream-open', url, { type: 'xhr-stream', method: method });
+    if (typeof origFetch === 'function' && origBodyDesc && typeof origBodyDesc.get === 'function') {
+      window.fetch = async function (...args) {
+        const input = args[0];
+        const init = args[1] || {};
+        const isReqObj = typeof Request !== 'undefined' && input instanceof Request;
+
+        const rawUrl = typeof input === 'string' ? input : input?.url || String(input || '');
+        const resolvedUrl = resolveUrl(rawUrl);
+        const method = String(init.method || (isReqObj ? input.method : 'GET')).toUpperCase();
+        const requestHeaders = {
+          ...(isReqObj ? headersToObject(input.headers) : {}),
+          ...headersToObject(init.headers),
+        };
+        const requestBody = serializeRequestBody(init.body);
+        const acceptHeader = requestHeaders['accept'] || '';
+        const startedAt = Date.now();
+
+        const res = await origFetch.apply(this, args);
+
+        const responseHeaders = headersToObject(res.headers);
+        const ct = responseHeaders['content-type'] || '';
+        const hasVercelHeader =
+          Boolean(responseHeaders['x-vercel-ai-data-stream']) ||
+          Boolean(responseHeaders['x-vercel-ai-ui-message-stream']);
+        const isDefiniteStream = DEFINITE_STREAM_CT.test(ct) || hasVercelHeader;
+        const isCandidateStream = !isDefiniteStream && (CANDIDATE_STREAM_CT.test(ct) || ct === '');
+        const askedForSse = /text\/event-stream/i.test(acceptHeader);
+
+        // Surface failed SSE requests (e.g. 401/429/500) so developers see why the stream failed
+        if (res.status >= 400 && (isDefiniteStream || askedForSse)) {
+          const streamId = nextStreamId('fetch');
+          let errorPreview = '';
+          try {
+            const clone = res.clone();
+            const txt = await clone.text();
+            errorPreview = txt.slice(0, 8192);
+          } catch {}
+          post('stream-open', {
+            streamId,
+            url: resolvedUrl,
+            method,
+            status: res.status,
+            statusText: res.statusText || '',
+            protocol: 'fetch',
+            format: 'sse',
+            contentType: ct,
+            startedAt,
+            requestHeaders,
+            requestBody,
+            responseHeaders,
+            isError: true,
+          });
+          if (errorPreview) {
+            post('stream-event', {
+              streamId,
+              url: resolvedUrl,
+              event: 'error',
+              wireEvent: 'error',
+              data: errorPreview,
+              raw: errorPreview,
+              byteLength: errorPreview.length,
+            });
           }
-        } else if (xhr.readyState === 3) {
-          hasStartedReceiving = true;
-          const responseText = xhr.responseText;
-          const newData = responseText.substring(receivedChunks.length);
-          
-          if (newData) {
-            debug('XHR chunk received', { url, length: newData.length });
-            
-            let lines = newData.split(/\r?\n/).filter(l => l.trim());
-            // 尝试按 SSE 帧边界拆分（双换行），处理完整帧
-            // XHR responseText 可能包含多个 SSE 事件
-            let buf = '';
-            for (const line of lines) {
-              if (line.startsWith('data:')) {
-                // SSE 格式：累积 data 行
-                const dataContent = line.slice(5);
-                buf += (dataContent.startsWith(' ') ? dataContent.slice(1) : dataContent);
-              } else if (line.startsWith('event:') || line.startsWith('id:') || line.startsWith('retry:')) {
-                // SSE 元数据行，忽略或暂存
-                continue;
-              } else if (line === '' && buf) {
-                // 空行表示帧结束
-                let json = null;
-                try { json = JSON.parse(buf); } catch {}
-                if (json) {
-                  post('message', url, {
-                    data: buf,
-                    event: json.type || json.event || 'message',
-                    json
-                  });
-                }
-                buf = '';
-              } else {
-                // 纯 JSON 行（无 data: 前缀）
-                let json = null;
-                try { json = JSON.parse(line); } catch {}
-                if (json) {
-                  post('message', url, {
-                    data: line,
-                    event: json.type || json.event || 'message',
-                    json
-                  });
+          post('stream-close', {
+            streamId,
+            isError: true,
+            reason: `HTTP ${res.status}`,
+          });
+          return res;
+        }
+
+        if (!isDefiniteStream && !isCandidateStream) {
+          return res;
+        }
+
+        const streamId = nextStreamId('fetch');
+        let tappedBody = null;
+        let origReader = null;
+        let decoder = null;
+        let announced = false;
+        let closed = false;
+        let chunkCount = 0;
+        const pendingChunks = [];
+
+        function announceOpen() {
+          if (announced) return;
+          announced = true;
+          post('stream-open', {
+            streamId,
+            url: resolvedUrl,
+            method,
+            status: res.status,
+            statusText: res.statusText || '',
+            protocol: 'fetch',
+            format: hasVercelHeader ? 'vercel-ai' : 'auto',
+            contentType: ct,
+            startedAt,
+            requestHeaders,
+            requestBody,
+            responseHeaders,
+            isError: res.status >= 400,
+          });
+        }
+
+        function emitChunk(value) {
+          if (!decoder) decoder = new TextDecoder('utf-8');
+          let text = '';
+          const bytes = chunkByteLength(value);
+          if (typeof value === 'string') {
+            text = value;
+          } else if (value instanceof Uint8Array || ArrayBuffer.isView(value)) {
+            text = decoder.decode(value, { stream: true });
+          } else if (value instanceof ArrayBuffer) {
+            text = decoder.decode(new Uint8Array(value), { stream: true });
+          }
+
+          chunkCount += 1;
+
+          if (isDefiniteStream) {
+            announceOpen();
+            if (text || bytes > 0) {
+              post('stream-chunk', { streamId, chunk: text, byteLength: bytes });
+            }
+            return;
+          }
+
+          // For ambiguous content types (application/json or text/plain consumed via ReadableStream):
+          // only promote to a stream once wire content matches SSE, Vercel AI, or NDJSON framing.
+          if (!announced) {
+            pendingChunks.push({ chunk: text, byteLength: bytes });
+            const combinedPreview = pendingChunks.map((p) => p.chunk).join('');
+            if (looksLikeStreamText(combinedPreview)) {
+              announceOpen();
+              for (const p of pendingChunks) {
+                post('stream-chunk', { streamId, chunk: p.chunk, byteLength: p.byteLength });
+              }
+              pendingChunks.length = 0;
+            } else if (combinedPreview.length > 4096) {
+              // Definitely not a stream; stop buffering
+              pendingChunks.length = 0;
+            }
+          } else if (text || bytes > 0) {
+            post('stream-chunk', { streamId, chunk: text, byteLength: bytes });
+          }
+        }
+
+        function finishStream(err) {
+          if (closed) return;
+          closed = true;
+          if (!announced) {
+            // If it was a definite SSE stream that closed empty, still announce it
+            if (isDefiniteStream) {
+              announceOpen();
+            } else {
+              pendingChunks.length = 0;
+              return;
+            }
+          }
+          if (decoder) {
+            try {
+              const tail = decoder.decode();
+              if (tail) {
+                post('stream-chunk', { streamId, chunk: tail, byteLength: tail.length });
+              }
+            } catch {}
+          }
+          if (err) {
+            post('stream-error', {
+              streamId,
+              closed: true,
+              message: String(err?.message || err),
+            });
+          }
+          post('stream-close', {
+            streamId,
+            isError: Boolean(err) || res.status >= 400,
+            reason: err ? String(err?.message || err) : 'done',
+          });
+        }
+
+        // Lazy body getter: never locks originalStream until consumer actually pulls!
+        try {
+          Object.defineProperty(res, 'body', {
+            configurable: true,
+            get() {
+              if (tappedBody) return tappedBody;
+              const originalStream = origBodyDesc.get.call(res);
+              if (!originalStream) return originalStream;
+
+              tappedBody = new ReadableStream({
+                async pull(controller) {
+                  if (!origReader) {
+                    origReader = originalStream.getReader();
+                    if (isDefiniteStream) announceOpen();
+                  }
+                  try {
+                    const { done, value } = await origReader.read();
+                    if (done) {
+                      finishStream(null);
+                      controller.close();
+                      return;
+                    }
+                    emitChunk(value);
+                    controller.enqueue(value);
+                  } catch (err) {
+                    finishStream(err);
+                    controller.error(err);
+                  }
+                },
+                cancel(reason) {
+                  finishStream(null);
+                  if (origReader) {
+                    return origReader.cancel(reason).catch(() => {});
+                  }
+                  return originalStream.cancel(reason).catch(() => {});
+                },
+              });
+
+              return tappedBody;
+            },
+          });
+        } catch (e) {
+          post('warn', { source: 'fetch-body-define', message: String(e) });
+        }
+
+        return res;
+      };
+    }
+  } catch (e) {
+    post('warn', { source: 'fetch-init', message: String(e) });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3) Streaming XMLHttpRequest (strictly text/event-stream & NDJSON only)
+  // ---------------------------------------------------------------------------
+  try {
+    const XHRProto = window.XMLHttpRequest && window.XMLHttpRequest.prototype;
+    if (XHRProto) {
+      const origOpen = XHRProto.open;
+      const origSetHeader = XHRProto.setRequestHeader;
+      const origSend = XHRProto.send;
+      const origAddEventListener = XHRProto.addEventListener;
+
+      XHRProto.open = function (method, url, ...rest) {
+        this.__sse_meta = {
+          method: String(method || 'GET').toUpperCase(),
+          url: resolveUrl(url),
+          requestHeaders: {},
+          requestBody: null,
+        };
+        return origOpen.call(this, method, url, ...rest);
+      };
+
+      XHRProto.setRequestHeader = function (name, value) {
+        if (this.__sse_meta && name) {
+          this.__sse_meta.requestHeaders[String(name).toLowerCase()] = String(value);
+        }
+        return origSetHeader.call(this, name, value);
+      };
+
+      XHRProto.send = function (body) {
+        const xhr = this;
+        const meta = xhr.__sse_meta;
+        if (meta) {
+          meta.requestBody = serializeRequestBody(body);
+          const startedAt = Date.now();
+          let active = false;
+          let closed = false;
+          let streamId = null;
+          let offset = 0;
+
+          function parseAllResponseHeaders() {
+            const out = {};
+            try {
+              const raw = xhr.getAllResponseHeaders() || '';
+              for (const line of raw.split(/\r?\n/)) {
+                const idx = line.indexOf(':');
+                if (idx > 0) {
+                  out[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
                 }
               }
+            } catch {}
+            return out;
+          }
+
+          function drainText() {
+            if (!active) return;
+            if (xhr.responseType && xhr.responseType !== 'text') return;
+            let text = '';
+            try {
+              text = xhr.responseText || '';
+            } catch {
+              return;
             }
-            // 未闭合的帧（没有结尾空行），也尝试解析
-            if (buf) {
-              let json = null;
-              try { json = JSON.parse(buf); } catch {}
-              if (json) {
-                post('message', url, {
-                  data: buf,
-                  event: json.type || json.event || 'message',
-                  json
+            if (text.length > offset) {
+              const delta = text.slice(offset);
+              offset = text.length;
+              post('stream-chunk', { streamId, chunk: delta, byteLength: delta.length });
+            }
+          }
+
+          origAddEventListener.call(xhr, 'readystatechange', function () {
+            if (xhr.readyState === 2) {
+              const ct = xhr.getResponseHeader('content-type') || '';
+              if (DEFINITE_STREAM_CT.test(ct) && (!xhr.responseType || xhr.responseType === 'text')) {
+                active = true;
+                streamId = nextStreamId('xhr');
+                post('stream-open', {
+                  streamId,
+                  url: meta.url,
+                  method: meta.method,
+                  status: xhr.status || 200,
+                  statusText: xhr.statusText || '',
+                  protocol: 'xhr',
+                  format: 'auto',
+                  contentType: ct,
+                  startedAt,
+                  requestHeaders: meta.requestHeaders,
+                  requestBody: meta.requestBody,
+                  responseHeaders: parseAllResponseHeaders(),
+                  isError: xhr.status >= 400,
+                });
+              }
+            } else if (xhr.readyState === 3) {
+              drainText();
+            } else if (xhr.readyState === 4) {
+              drainText();
+              if (active && !closed) {
+                closed = true;
+                post('stream-close', {
+                  streamId,
+                  isError: xhr.status >= 400 || xhr.status === 0,
+                  reason: 'done',
                 });
               }
             }
-          }
-          receivedChunks = responseText;
-        } else if (xhr.readyState === 4) {
-          if (streamOpened) {
-            debug('XHR stream closed', { url });
-            post('stream-close', url, {});
-          }
+          });
+
+          origAddEventListener.call(xhr, 'abort', function () {
+            if (active && !closed) {
+              closed = true;
+              post('stream-close', { streamId, isError: false, reason: 'aborted' });
+            }
+          });
+
+          origAddEventListener.call(xhr, 'error', function () {
+            if (active && !closed) {
+              closed = true;
+              post('stream-error', { streamId, closed: true, message: 'XHR network error' });
+              post('stream-close', { streamId, isError: true, reason: 'error' });
+            }
+          });
         }
-        
-        if (origOnReadyStateChange) {
-          return origOnReadyStateChange.apply(this, arguments);
-        }
+
+        return origSend.call(this, body);
       };
-      
-      xhr.onreadystatechange = handleReadyStateChange;
-      
-      // 方法 2: 通过 addEventListener 监听（某些框架用这个）
-      const origAddEventListener = xhr.addEventListener;
-      xhr.addEventListener = function(type, listener, ...args) {
-        if (type === 'readystatechange') {
-          return origAddEventListener.call(this, type, function() {
-            handleReadyStateChange.call(xhr);
-            listener.call(xhr);
-          }, ...args);
-        }
-        return origAddEventListener.apply(this, arguments);
-      };
-      
-      return origSend.apply(this, args);
-    };
-    
-    debug('XMLHttpRequest intercepted');
+    }
   } catch (e) {
-    post('warn', 'xhr-init', { message: String(e) });
+    post('warn', { source: 'xhr-init', message: String(e) });
   }
 
-  // 4) 拦截 fetch 以标记 SSE 流
-  try {
-    const origFetch = window.fetch;
-    if (typeof origFetch === 'function') {
-      window.fetch = async function (...args) {
-        const url = (typeof args[0] === 'string') ? args[0] : (args[0]?.url || '');
-        debug('fetch called', { url });
-        
-        const res = await origFetch(...args);
-        const ct = res.headers?.get?.('content-type') || '';
-        const isStreamLike = ct.includes('text/event-stream') || ct.includes('application/json');
-        
-        if (isStreamLike && res.body) {
-          debug('Stream detected (SSE or JSON)', { url, contentType: ct });
-          
-          // 标记 ReadableStream
-          res.body.__sse_viewer_url = url;
-          
-          // 拦截 .text() 方法
-          const origText = res.text.bind(res);
-          res.text = async function() {
-            debug('Fetch response.text() called', { url });
-            post('stream-open', url, { type: 'fetch-text' });
-            
-            try {
-              const text = await origText();
-              debug('Fetch response.text() completed', { url, length: text.length });
-              
-              // 尝试解析为行分割的 JSON
-              const lines = text.split(/\r?\n/).filter(l => l.trim());
-              for (const line of lines) {
-                let json = null;
-                try { json = JSON.parse(line); } catch {}
-                if (json) {
-                  post('message', url, {
-                    data: line,
-                    event: json.type || json.event || 'message',
-                    json
-                  });
-                }
-              }
-              
-              post('stream-close', url, { type: 'fetch-text' });
-              return text;
-            } catch (e) {
-              debug('Fetch response.text() error', { url, error: String(e) });
-              throw e;
-            }
-          };
-          
-          // 拦截 .json() 方法
-          const origJson = res.json.bind(res);
-          res.json = async function() {
-            debug('Fetch response.json() called', { url });
-            post('stream-open', url, { type: 'fetch-json' });
-            
-            try {
-              const json = await origJson();
-              debug('Fetch response.json() completed', { url });
-              post('message', url, {
-                data: JSON.stringify(json),
-                event: 'message',
-                json
-              });
-              post('stream-close', url, { type: 'fetch-json' });
-              return json;
-            } catch (e) {
-              debug('Fetch response.json() error', { url, error: String(e) });
-              throw e;
-            }
-          };
-        }
-        
-        return res;
-      };
-      debug('fetch intercepted');
-    }
-  } catch (e) {
-    post('warn', 'fetch-init', { message: String(e) });
-  }
-  
-  debug('SSE Inspector injection complete');
-  post('init', 'SSE Inspector', { message: 'Interceptors installed successfully' });
-  
-  // 5) 作为最后的汞殿：收集所有 console.log/warn 流
-  // 有些框架可能在接收到数据时会打印，我们可以捕获
-  try {
-    const origLog = window.console.log;
-    const origWarn = window.console.warn;
-    const origError = window.console.error;
-    
-    // 检查是否是流数据日志
-    function checkIfStreamData(args) {
-      for (const arg of args) {
-        if (typeof arg === 'string' || typeof arg === 'object') {
-          const str = String(arg);
-          // 检查是否看起像是 JSON 或 SSE 数据
-          if (str.includes('data:') || str.includes('event:') || 
-              (str.startsWith('{') && str.endsWith('}')) ||
-              str.includes('\"type\"') || str.includes('\"token\"')) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-    
-    window.console.log = function(...args) {
-      if (checkIfStreamData(args)) {
-        debug('Console.log stream data detected', args[0]);
-        post('message', 'console.log', {
-          data: String(args[0]),
-          event: 'console-log',
-          json: typeof args[0] === 'object' ? args[0] : null
-        });
-      }
-      return origLog.apply(console, args);
-    };
-    
-    window.console.warn = function(...args) {
-      if (checkIfStreamData(args)) {
-        debug('Console.warn stream data detected', args[0]);
-        post('message', 'console.warn', {
-          data: String(args[0]),
-          event: 'console-warn',
-          json: typeof args[0] === 'object' ? args[0] : null
-        });
-      }
-      return origWarn.apply(console, args);
-    };
-    
-    debug('Console logging intercepted');
-  } catch (e) {
-    post('warn', 'console-init', { message: String(e) });
-  }
+  post('inject-ready', {
+    href: window.location.href,
+    host: window.location.host,
+    pathname: window.location.pathname,
+  });
 })();

@@ -1,142 +1,166 @@
-// background.js (Service Worker)
-const panels = new Map();  // tabId -> Port (panel)
-const bridges = new Map(); // tabId -> Port (bridge)
-const injectedTabs = new Set(); // 记录已注入脚本的 tabId
+// background.js — MV3 Service Worker (2026 lifecycle-resilient architecture)
+// Routes per-tab bridge <-> DevTools panel ports and persists active panel tab IDs
+// in chrome.storage.session so page reloads still auto-reinject even after a SW restart.
 
-let keepAliveTimer = null;
-const KEEPALIVE_INTERVAL = 20000; // 20秒心跳
+const panels = new Map();  // tabId -> Port
+const bridges = new Map(); // tabId -> Port
+const SESSION_KEY = 'activePanelTabs';
 
-// 保持 Service Worker 活跃
-function startKeepAlive() {
-  if (keepAliveTimer) return; // 已经在运行
-  
-  console.log('[SSE Inspector] Starting keepalive timer');
-  keepAliveTimer = setInterval(() => {
-    // 执行一个简单操作保持活跃
-    console.log('[SSE Inspector] Keepalive ping, active connections:', {
-      panels: panels.size,
-      bridges: bridges.size
+async function getSessionTabs() {
+  try {
+    const res = await chrome.storage.session.get([SESSION_KEY]);
+    return new Set(Array.isArray(res[SESSION_KEY]) ? res[SESSION_KEY] : []);
+  } catch {
+    return new Set();
+  }
+}
+
+async function markTabActive(tabId) {
+  const set = await getSessionTabs();
+  if (!set.has(tabId)) {
+    set.add(tabId);
+    try {
+      await chrome.storage.session.set({ [SESSION_KEY]: [...set] });
+    } catch {}
+  }
+}
+
+async function unmarkTabActive(tabId) {
+  const set = await getSessionTabs();
+  if (set.delete(tabId)) {
+    try {
+      await chrome.storage.session.set({ [SESSION_KEY]: [...set] });
+    } catch {}
+  }
+}
+
+async function isTabPanelActive(tabId) {
+  if (panels.has(tabId)) return true;
+  const set = await getSessionTabs();
+  return set.has(tabId);
+}
+
+function notifyPanel(tabId, message) {
+  const port = panels.get(tabId);
+  if (!port) return;
+  try {
+    port.postMessage({ __sse_viewer: true, time: Date.now(), ...message });
+  } catch {
+    panels.delete(tabId);
+  }
+}
+
+async function injectIntoTab(tabId) {
+  if (!(await isTabPanelActive(tabId))) return;
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['bridge.js'],
+      world: 'ISOLATED',
     });
-  }, KEEPALIVE_INTERVAL);
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['inject.js'],
+      world: 'MAIN',
+    });
+    const bridgePort = bridges.get(tabId);
+    if (bridgePort) {
+      try {
+        bridgePort.postMessage({ type: 'panel-ready' });
+      } catch {}
+    }
+    notifyPanel(tabId, { type: 'attached', payload: { tabId } });
+  } catch (err) {
+    const message = String(err?.message || err);
+    const isRestricted =
+      message.includes('Cannot access a chrome://') ||
+      message.includes('Cannot access a chrome-extension://') ||
+      message.includes('Cannot access contents of url') ||
+      message.includes('The extensions gallery cannot be scripted');
+    notifyPanel(tabId, {
+      type: isRestricted ? 'restricted' : 'inject-error',
+      payload: { tabId, message },
+    });
+  }
 }
-
-function stopKeepAlive() {
-  if (!keepAliveTimer) return;
-  
-  console.log('[SSE Inspector] Stopping keepalive timer');
-  clearInterval(keepAliveTimer);
-  keepAliveTimer = null;
-}
-
-// Service Worker 激活时恢复状态
-chrome.runtime.onStartup.addListener(() => {
-  console.log('[SSE Inspector] Service Worker started');
-});
-
-chrome.runtime.onInstalled.addListener(() => {
-  console.log('[SSE Inspector] Extension installed/updated');
-});
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === 'panel') {
+    let attachedTabId = null;
+
     port.onMessage.addListener(async (msg) => {
-      if (msg?.type === 'init' && msg.tabId) {
-        panels.set(msg.tabId, port);
-        console.log(`[SSE Inspector] Panel connected for tab ${msg.tabId}`);
-        
-        // 启动心跳，保持 Service Worker 活跃
-        startKeepAlive();
-        
-        // 只在未注入时执行注入
-        if (!injectedTabs.has(msg.tabId)) {
-          try {
-            await chrome.scripting.executeScript({
-              target: { tabId: msg.tabId },
-              files: ['bridge.js'],
-            });
-            await chrome.scripting.executeScript({
-              target: { tabId: msg.tabId },
-              files: ['inject.js'],
-              world: 'MAIN',
-            });
-            injectedTabs.add(msg.tabId);
-            console.log(`[SSE Inspector] Scripts injected to tab ${msg.tabId}`);
-          } catch (e) {
-            console.error(`[SSE Inspector] Injection failed for tab ${msg.tabId}:`, e);
-            port.postMessage({ __sse_viewer: true, type: 'error', url: '', time: Date.now(), payload: { message: String(e) } });
-          }
-        } else {
-          console.log(`[SSE Inspector] Scripts already injected to tab ${msg.tabId}, skipping`);
-        }
+      if (!msg) return;
+      if (msg.type === 'ping') {
+        try {
+          port.postMessage({ __sse_viewer: true, type: 'keepalive', time: Date.now() });
+        } catch {}
+        return;
+      }
+      if ((msg.type === 'init' || msg.type === 'reattach') && msg.tabId) {
+        attachedTabId = msg.tabId;
+        panels.set(attachedTabId, port);
+        await markTabActive(attachedTabId);
+        await injectIntoTab(attachedTabId);
+      } else if (msg.type === 'reload-tab' && msg.tabId) {
+        try {
+          await chrome.tabs.reload(msg.tabId);
+        } catch {}
       }
     });
+
     port.onDisconnect.addListener(() => {
-      // 清理已断开的面板端口
-      for (const [tabId, p] of panels.entries()) {
-        if (p === port) {
-          panels.delete(tabId);
-          console.log(`[SSE Inspector] Panel disconnected for tab ${tabId}`);
-          // 不清理 injectedTabs，因为脚本仍在页面中运行
+      if (attachedTabId != null && panels.get(attachedTabId) === port) {
+        panels.delete(attachedTabId);
+        unmarkTabActive(attachedTabId);
+      } else {
+        for (const [tabId, p] of panels.entries()) {
+          if (p === port) {
+            panels.delete(tabId);
+            unmarkTabActive(tabId);
+          }
         }
-      }
-      
-      // 如果没有活跃连接，停止心跳
-      if (panels.size === 0 && bridges.size === 0) {
-        stopKeepAlive();
       }
     });
   } else if (port.name === 'bridge') {
     const tabId = port.sender?.tab?.id;
     if (tabId != null) {
       bridges.set(tabId, port);
-      console.log(`[SSE Inspector] Bridge connected for tab ${tabId}`);
-      
-      // 启动心跳
-      startKeepAlive();
-    }
-    
-    port.onMessage.addListener((msg) => {
-      if (!msg) return;
-      const p = panels.get(tabId);
-      if (p) {
+      if (panels.has(tabId)) {
         try {
-          p.postMessage(msg);
-        } catch (err) {
-          console.error(`[SSE Inspector] Failed to send message to panel for tab ${tabId}:`, err);
-          panels.delete(tabId);
-        }
-      } else {
-        // 面板未连接时，打印日志但不报错（panel 可能还未打开）
-        // console.log(`[SSE Inspector] No panel found for tab ${tabId}, message dropped`);
+          port.postMessage({ type: 'panel-ready' });
+        } catch {}
+      }
+    }
+
+    port.onMessage.addListener((msg) => {
+      if (!msg || tabId == null) return;
+      const panelPort = panels.get(tabId);
+      if (!panelPort) return;
+      try {
+        panelPort.postMessage(msg);
+      } catch {
+        panels.delete(tabId);
       }
     });
-    
+
     port.onDisconnect.addListener(() => {
-      if (tabId != null) {
+      if (tabId != null && bridges.get(tabId) === port) {
         bridges.delete(tabId);
-        console.log(`[SSE Inspector] Bridge disconnected for tab ${tabId}`);
-      }
-      
-      // 如果没有活跃连接，停止心跳
-      if (panels.size === 0 && bridges.size === 0) {
-        stopKeepAlive();
       }
     });
   }
 });
 
-// 监听标签页关闭/刷新，清理注入标记
+// Strict on-demand re-injection backed by chrome.storage.session:
+// survives MV3 Service Worker sleep/restarts without ever scripting inactive tabs.
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
+  if (changeInfo.status !== 'loading') return;
+  if (!(await isTabPanelActive(tabId))) return;
+  injectIntoTab(tabId);
+});
+
 chrome.tabs.onRemoved.addListener((tabId) => {
-  injectedTabs.delete(tabId);
   panels.delete(tabId);
   bridges.delete(tabId);
-  console.log(`[SSE Inspector] Tab ${tabId} removed, cleaned up`);
-});
-
-chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
-  // 页面导航时清理注入标记
-  if (changeInfo.status === 'loading' && changeInfo.url) {
-    injectedTabs.delete(tabId);
-    console.log(`[SSE Inspector] Tab ${tabId} navigated, cleared injection flag`);
-  }
+  unmarkTabActive(tabId);
 });
